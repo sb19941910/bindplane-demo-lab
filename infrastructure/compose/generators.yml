@@ -1,0 +1,34 @@
+# Telemetry generators (one image, SOURCE selects the source). Owner: pipeline-engineer.
+# Requires external network bdl-net (core module). Paths are relative to the project directory (repo root, see scripts/compose.sh).
+# Env: EPS_APP/EPS_INFRA/EPS_SECURITY/EPS_NETWORK (events/s), SEED, GEN_PROFILE (normal|high|app-failure|infra-incident|security-incident|high-volume).
+# Faults/profile can be changed live through .build/control/faults.json (make fault-*), no restart needed.
+name: bdl
+x-gen: &gen
+  image: bdl-gen:1
+  pull_policy: never   # built once by gen-app (make gen-build); avoids parallel builds of one tag
+  restart: unless-stopped
+  mem_limit: 64m
+  volumes: ["./.build/control:/control:ro"]
+  networks: [bdl-net]
+  labels: {lab: bindplane-demo-lab}
+  environment: &gen-env
+    SEED: ${SEED:-42}
+    PROFILE: ${GEN_PROFILE:-normal}
+    GATEWAY_HOST: gateway
+    CONTROL_FILE: /control/faults.json
+services:
+  gen-app:
+    <<: *gen
+    build: {context: ./infrastructure/generators}
+    environment: {<<: *gen-env, SOURCE: app, EPS: "${EPS_APP:-10}"}
+  gen-infra:
+    <<: *gen
+    environment: {<<: *gen-env, SOURCE: infra, EPS: "${EPS_INFRA:-10}"}
+  gen-security:
+    <<: *gen
+    environment: {<<: *gen-env, SOURCE: security, EPS: "${EPS_SECURITY:-20}"}
+  gen-network:
+    <<: *gen
+    environment: {<<: *gen-env, SOURCE: network, EPS: "${EPS_NETWORK:-10}"}
+networks:
+  bdl-net: {name: bdl-net, external: true}

@@ -1,0 +1,22 @@
+# Destination type `elasticsearch` v3 (plain ES bulk). `elasticsearch_otlp` is APM-server based: not used.
+# ${VARS} are expanded by scripts/render-destinations.sh into .build/destinations/ (mode 600). Do not apply this file directly.
+apiVersion: bindplane.observiq.com/v1
+kind: Destination
+metadata:
+  name: bdl-dest-elasticsearch
+  labels: {lab: bindplane-demo-lab}
+spec:
+  type: elasticsearch
+  parameters:
+    - {name: telemetry_types, value: [Logs]}
+    - {name: enable_elastic_cloud, value: false}
+    - {name: endpoints, value: ["http://elasticsearch:9200"]}
+    - {name: logs_index, value: logs-bdl-default}
+    - {name: enable_auth, value: true}
+    - {name: auth_type, value: basic}
+    - {name: user, value: elastic}
+    - {name: password, value: "${ELASTIC_PASSWORD}", sensitive: true}
+    - {name: drop_raw_copy, value: true}
+    - {name: retry_on_failure_enabled, value: true}
+    - {name: sending_queue_enabled, value: true}
+    - {name: persistent_queue_enabled, value: false}

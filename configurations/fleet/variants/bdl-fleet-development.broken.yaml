@@ -1,0 +1,52 @@
+# VARIANT BROKEN (fleet-break demo): invalid OTTL statement -> collectors reject the config, rollout reports errors. Fleet group: development. debug passthrough: everything incl. DEBUG, no redaction (synthetic data only).
+# Collectors join via OPAMP_LABELS configuration=bdl-fleet-development (selector below). Source of truth for rollback.
+apiVersion: bindplane.observiq.com/v2
+kind: Configuration
+metadata:
+  name: bdl-fleet-development
+  description: "Fleet group development: debug passthrough: everything incl. DEBUG, no redaction (synthetic data only)."
+  labels: {lab: bindplane-demo-lab, scenario: base, group: development, platform: linux, agent-type: observiq-otel-collector}
+spec:
+  sources:
+    - id: syslog-in
+      type: syslog
+      parameters:
+        - {name: listen_ip, value: 0.0.0.0}
+        - {name: listen_port, value: 5514}
+        - {name: protocol, value: rfc3164}
+        - {name: connection_type, value: udp}
+        - {name: parse_to, value: attributes}
+        - {name: data_flow, value: high}
+        - {name: async_readers, value: 1}
+        - {name: async_processors, value: 1}
+        - {name: max_queue_length, value: 50}
+      processors:
+        # no filtering, no redaction on purpose
+        - id: tag-group
+          displayName: "Tag group=development"
+          type: custom
+          parameters:
+            - {name: telemetry_types, value: [Logs]}
+            - name: configuration
+              value: |
+                transform/tag_development:
+                  error_mode: ignore
+                  log_statements:
+                    - context: log
+                      statements:
+                        - set(attributes["fleet.group"], "development")
+                        - set(attributes["fleet.config"], "bdl-fleet-development")
+                        - this_is_not_valid_ottl(attributes["x"], ,)
+      routes:
+        logs: [{id: "0", components: ["destinations/bdl-dest-fleet-otlp"]}]
+    - id: host-metrics
+      type: host
+      parameters:
+        - {name: enable_process, value: false}
+        - {name: collection_interval, value: 60}
+      routes:
+        metrics: [{id: "0", components: ["destinations/bdl-dest-fleet-otlp"]}]
+  destinations:
+    - {id: bdl-dest-fleet-otlp, name: bdl-dest-fleet-otlp}
+  selector:
+    matchLabels: {configuration: bdl-fleet-development}

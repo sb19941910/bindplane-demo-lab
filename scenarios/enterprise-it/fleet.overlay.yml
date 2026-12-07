@@ -1,0 +1,105 @@
+# Scenario enterprise-it: fleet overlay (environments). Merged into .build/compose.scenario.yml; applies to fleet-1..20 on the next
+# `make fleet-up`/`fleet-scale` (compose recreates only changed fleet-* services). Keeps configuration=bdl-fleet-<group> so the base
+# fleet configs still select these collectors; adds site labels and a scenario-specific agent name/hostname. Reverted by make scenario-clean.
+name: bdl
+services:
+  fleet-1:
+    hostname: bdl-eit-prod-1
+    environment:
+      OPAMP_AGENT_NAME: bdl-eit-prod-1
+      OPAMP_LABELS: configuration=bdl-fleet-production,lab=bindplane-demo-lab,scenario=${SCENARIO},group=production,env=prod,industry=enterprise-it
+  fleet-2:
+    hostname: bdl-eit-dev-1
+    environment:
+      OPAMP_AGENT_NAME: bdl-eit-dev-1
+      OPAMP_LABELS: configuration=bdl-fleet-development,lab=bindplane-demo-lab,scenario=${SCENARIO},group=development,env=dev,industry=enterprise-it
+  fleet-3:
+    hostname: bdl-eit-secops-1
+    environment:
+      OPAMP_AGENT_NAME: bdl-eit-secops-1
+      OPAMP_LABELS: configuration=bdl-fleet-security,lab=bindplane-demo-lab,scenario=${SCENARIO},group=security,env=prod,industry=enterprise-it
+  fleet-4:
+    hostname: bdl-eit-shared-1
+    environment:
+      OPAMP_AGENT_NAME: bdl-eit-shared-1
+      OPAMP_LABELS: configuration=bdl-fleet-infrastructure,lab=bindplane-demo-lab,scenario=${SCENARIO},group=infrastructure,env=prod,industry=enterprise-it
+  fleet-5:
+    hostname: bdl-eit-branch-1
+    environment:
+      OPAMP_AGENT_NAME: bdl-eit-branch-1
+      OPAMP_LABELS: configuration=bdl-fleet-remote,lab=bindplane-demo-lab,scenario=${SCENARIO},group=remote,env=prod,industry=enterprise-it
+  fleet-6:
+    hostname: bdl-eit-prod-2
+    environment:
+      OPAMP_AGENT_NAME: bdl-eit-prod-2
+      OPAMP_LABELS: configuration=bdl-fleet-production,lab=bindplane-demo-lab,scenario=${SCENARIO},group=production,env=prod,industry=enterprise-it
+  fleet-7:
+    hostname: bdl-eit-dev-2
+    environment:
+      OPAMP_AGENT_NAME: bdl-eit-dev-2
+      OPAMP_LABELS: configuration=bdl-fleet-development,lab=bindplane-demo-lab,scenario=${SCENARIO},group=development,env=dev,industry=enterprise-it
+  fleet-8:
+    hostname: bdl-eit-secops-2
+    environment:
+      OPAMP_AGENT_NAME: bdl-eit-secops-2
+      OPAMP_LABELS: configuration=bdl-fleet-security,lab=bindplane-demo-lab,scenario=${SCENARIO},group=security,env=prod,industry=enterprise-it
+  fleet-9:
+    hostname: bdl-eit-shared-2
+    environment:
+      OPAMP_AGENT_NAME: bdl-eit-shared-2
+      OPAMP_LABELS: configuration=bdl-fleet-infrastructure,lab=bindplane-demo-lab,scenario=${SCENARIO},group=infrastructure,env=prod,industry=enterprise-it
+  fleet-10:
+    hostname: bdl-eit-branch-2
+    environment:
+      OPAMP_AGENT_NAME: bdl-eit-branch-2
+      OPAMP_LABELS: configuration=bdl-fleet-remote,lab=bindplane-demo-lab,scenario=${SCENARIO},group=remote,env=prod,industry=enterprise-it
+  fleet-11:
+    hostname: bdl-eit-prod-3
+    environment:
+      OPAMP_AGENT_NAME: bdl-eit-prod-3
+      OPAMP_LABELS: configuration=bdl-fleet-production,lab=bindplane-demo-lab,scenario=${SCENARIO},group=production,env=prod,industry=enterprise-it
+  fleet-12:
+    hostname: bdl-eit-dev-3
+    environment:
+      OPAMP_AGENT_NAME: bdl-eit-dev-3
+      OPAMP_LABELS: configuration=bdl-fleet-development,lab=bindplane-demo-lab,scenario=${SCENARIO},group=development,env=dev,industry=enterprise-it
+  fleet-13:
+    hostname: bdl-eit-secops-3
+    environment:
+      OPAMP_AGENT_NAME: bdl-eit-secops-3
+      OPAMP_LABELS: configuration=bdl-fleet-security,lab=bindplane-demo-lab,scenario=${SCENARIO},group=security,env=prod,industry=enterprise-it
+  fleet-14:
+    hostname: bdl-eit-shared-3
+    environment:
+      OPAMP_AGENT_NAME: bdl-eit-shared-3
+      OPAMP_LABELS: configuration=bdl-fleet-infrastructure,lab=bindplane-demo-lab,scenario=${SCENARIO},group=infrastructure,env=prod,industry=enterprise-it
+  fleet-15:
+    hostname: bdl-eit-branch-3
+    environment:
+      OPAMP_AGENT_NAME: bdl-eit-branch-3
+      OPAMP_LABELS: configuration=bdl-fleet-remote,lab=bindplane-demo-lab,scenario=${SCENARIO},group=remote,env=prod,industry=enterprise-it
+  fleet-16:
+    hostname: bdl-eit-prod-4
+    environment:
+      OPAMP_AGENT_NAME: bdl-eit-prod-4
+      OPAMP_LABELS: configuration=bdl-fleet-production,lab=bindplane-demo-lab,scenario=${SCENARIO},group=production,env=prod,industry=enterprise-it
+  fleet-17:
+    hostname: bdl-eit-dev-4
+    environment:
+      OPAMP_AGENT_NAME: bdl-eit-dev-4
+      OPAMP_LABELS: configuration=bdl-fleet-development,lab=bindplane-demo-lab,scenario=${SCENARIO},group=development,env=dev,industry=enterprise-it
+  fleet-18:
+    hostname: bdl-eit-secops-4
+    environment:
+      OPAMP_AGENT_NAME: bdl-eit-secops-4
+      OPAMP_LABELS: configuration=bdl-fleet-security,lab=bindplane-demo-lab,scenario=${SCENARIO},group=security,env=prod,industry=enterprise-it
+  fleet-19:
+    hostname: bdl-eit-shared-4
+    environment:
+      OPAMP_AGENT_NAME: bdl-eit-shared-4
+      OPAMP_LABELS: configuration=bdl-fleet-infrastructure,lab=bindplane-demo-lab,scenario=${SCENARIO},group=infrastructure,env=prod,industry=enterprise-it
+  fleet-20:
+    hostname: bdl-eit-branch-4
+    environment:
+      OPAMP_AGENT_NAME: bdl-eit-branch-4
+      OPAMP_LABELS: configuration=bdl-fleet-remote,lab=bindplane-demo-lab,scenario=${SCENARIO},group=remote,env=prod,industry=enterprise-it

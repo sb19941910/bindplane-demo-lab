@@ -1,0 +1,65 @@
+# S3-compatible storage (SeaweedFS all-in-one, arm64). Profile `storage`. Owner: storage-rehydration-engineer.
+# Requires external network bdl-net (core module). Required env: S3_ACCESS_KEY, S3_SECRET_KEY.
+name: bdl
+services:
+  s3:
+    image: ${S3_IMAGE:-chrislusf/seaweedfs:4.51}
+    profiles: [storage]
+    restart: unless-stopped
+    command: ["server", "-dir=/data", "-ip.bind=0.0.0.0", "-master.port=9333", "-volume.max=32", "-s3", "-s3.port=8333", "-s3.allowEmptyFolder=false", "-s3.domainName=s3"]
+    environment:
+      # SeaweedFS reads these as the S3 admin identity
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:?set S3_ACCESS_KEY in .env}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:?set S3_SECRET_KEY in .env}
+    volumes: ["bdl_s3-data:/data"]
+    ports: ["127.0.0.1:8333:8333", "127.0.0.1:9333:9333"]
+    mem_limit: 512m
+    networks:
+      bdl-net:
+        # virtual-host addressing for the (endpoint-less-capable) rehydration receiver: <bucket>.s3 resolves to this container
+        aliases: ["${S3_BUCKET:-bdl-archive}.s3"]
+    labels: {lab: bindplane-demo-lab}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9333/cluster/status && wget -q -O /dev/null http://127.0.0.1:8333/status || wget -q -S -O /dev/null http://127.0.0.1:8333/ 2>&1 | grep -q HTTP"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+  s3-setup:        # one-shot: create bucket S3_BUCKET (idempotent)
+    image: amazon/aws-cli:2.22.35
+    profiles: [storage]
+    restart: "no"
+    depends_on: {s3: {condition: service_healthy}}
+    environment:
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:?set S3_ACCESS_KEY in .env}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:?set S3_SECRET_KEY in .env}
+      AWS_DEFAULT_REGION: ${S3_REGION:-us-east-1}
+      AWS_ENDPOINT_URL_S3: http://s3:8333
+      BUCKET: ${S3_BUCKET:-bdl-archive}
+    entrypoint: ["sh", "-c", "aws s3api head-bucket --bucket $$BUCKET 2>/dev/null || aws s3api create-bucket --bucket $$BUCKET; aws s3api head-bucket --bucket $$BUCKET && echo bucket $$BUCKET ready"]
+    mem_limit: 128m
+    networks: [bdl-net]
+  rehydrator:      # Bindplane-managed collector for config bdl-rehydrate. AUTHORED, NOT-TESTED (needs OpAMP key).
+    image: ${COLLECTOR_IMAGE:-observiq/bindplane-agent}:${COLLECTOR_VERSION:-1.113.1}
+    profiles: [rehydrate]
+    restart: unless-stopped
+    depends_on: {s3: {condition: service_healthy}}
+    user: "0"
+    environment:
+      OPAMP_ENDPOINT: ${BINDPLANE_OPAMP_ENDPOINT:-}
+      OPAMP_SECRET_KEY: ${BINDPLANE_SECRET_KEY:-}
+      OPAMP_AGENT_NAME: bdl-rehydrator
+      OPAMP_LABELS: configuration=bdl-rehydrate,lab=bindplane-demo-lab,scenario=${SCENARIO:-base},group=rehydrate
+      # rehydration source has no endpoint/credential parameter: AWS SDK environment (TESTED standalone)
+      AWS_ENDPOINT_URL_S3: http://s3:8333
+      AWS_REGION: ${S3_REGION:-us-east-1}
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:?}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:?}
+    volumes: ["bdl_rehydrator-data:/storage"]
+    mem_limit: 512m
+    networks: [bdl-net]
+    labels: {lab: bindplane-demo-lab}
+networks:
+  bdl-net: {name: bdl-net, external: true}
+volumes:
+  bdl_rehydrator-data: {name: bdl_rehydrator-data, labels: {lab: bindplane-demo-lab}}

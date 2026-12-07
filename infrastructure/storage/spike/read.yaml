@@ -1,0 +1,17 @@
+# Spike b): awss3rehydration receiver (Bindplane build) against SeaweedFS purely via AWS SDK env (AWS_ENDPOINT_URL_S3).
+receivers:
+  awss3rehydration:
+    region: ${env:S3_REGION}
+    s3_bucket: ${env:S3_BUCKET}
+    s3_prefix: spike
+    starting_time: ${env:RH_START}
+    ending_time: ${env:RH_END}
+    delete_on_read: false
+    poll_size: 100
+    batch_size: 10
+exporters:
+  debug: {verbosity: detailed}
+service:
+  pipelines:
+    logs: {receivers: [awss3rehydration], exporters: [debug]}
+  telemetry: {metrics: {level: none}}

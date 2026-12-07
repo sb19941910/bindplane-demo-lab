@@ -1,0 +1,27 @@
+# Bindplane destination `aws_s3` (v1.7.1 of the type) pointing at the local SeaweedFS (service `s3`).
+# NOT-TESTED against a live Bindplane project (no OpAMP/API key yet). Write path TESTED with the identical
+# upstream awss3 exporter settings, see docs/demos/rehydration.md section "Evidence".
+# Rendered by scripts/archive-apply.sh: ${VARS} come from .env (never inlined in the repo).
+# Marshaler must stay otlp_json: only OTLP JSON (plain or gzip) can be rehydrated natively.
+apiVersion: bindplane.observiq.com/v1
+kind: Destination
+metadata:
+  name: bdl-dest-s3
+  labels: {lab: bindplane-demo-lab}
+spec:
+  type: aws_s3
+  parameters:
+    - {name: telemetry_types, value: [Logs, Metrics, Traces]}
+    - {name: region, value: "${S3_REGION}"}
+    - {name: bucket, value: "${S3_BUCKET}"}
+    - {name: prefix, value: archive}
+    - {name: logs_marshaler, value: otlp_json}
+    - {name: metrics_marshaler, value: otlp_json}
+    - {name: traces_marshaler, value: otlp_json}
+    - {name: partition, value: minute}
+    - {name: partition_format, value: "year=%Y/month=%m/day=%d/hour=%H/minute=%M"}
+    - {name: compression, value: gzip}
+    - {name: endpoint, value: "${S3_ENDPOINT}"}      # http://s3:8333 (in-network); empty for real AWS
+    - {name: access_key, value: "${S3_ACCESS_KEY}", sensitive: true}
+    - {name: secret_key, value: "${S3_SECRET_KEY}", sensitive: true}
+    - {name: drop_raw_copy, value: false}

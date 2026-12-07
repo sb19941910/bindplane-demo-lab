@@ -1,0 +1,28 @@
+# Gateway collector (Bindplane agent, OpAMP-managed config `bdl-gateway`). Owner: pipeline-engineer.
+# Fleet collectors live in infrastructure/collectors/fleet.yml (fleet-management-engineer).
+# Required in .env: BINDPLANE_OPAMP_ENDPOINT, BINDPLANE_SECRET_KEY (OpAMP secret only; no API keys here).
+name: bdl
+services:
+  gateway:
+    image: ${COLLECTOR_IMAGE:-observiq/bindplane-agent}:${COLLECTOR_VERSION:-1.113.1}
+    restart: unless-stopped
+    hostname: bdl-gateway
+    environment:
+      OPAMP_ENDPOINT: ${BINDPLANE_OPAMP_ENDPOINT:-}
+      OPAMP_SECRET_KEY: ${BINDPLANE_SECRET_KEY:-}
+      OPAMP_LABELS: configuration=bdl-gateway,lab=bindplane-demo-lab,scenario=${SCENARIO:-base},group=gateway
+      OPAMP_AGENT_NAME: bdl-gateway
+    volumes: ["bdl_gateway-data:/etc/otel/storage"]
+    ports:
+      - "127.0.0.1:4317:4317"
+      - "127.0.0.1:4318:4318"
+      - "127.0.0.1:5514:5514/udp"
+      - "127.0.0.1:5515:5515"
+      - "127.0.0.1:8081:8081"
+    mem_limit: 1g
+    networks: [bdl-net]
+    labels: {lab: bindplane-demo-lab}
+networks:
+  bdl-net: {name: bdl-net, external: true}
+volumes:
+  bdl_gateway-data: {name: bdl_gateway-data, labels: {lab: bindplane-demo-lab}}

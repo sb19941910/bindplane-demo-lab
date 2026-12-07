@@ -1,0 +1,26 @@
+# Scenario generator overlay (compose override merged into .build/compose.scenario.yml by make scenario-use).
+# Rename the scenario-only services to gen-<scenario>-<role> and set the label scenario=<scenario>.
+name: bdl
+x-sgen: &sgen
+  image: bdl-gen:1
+  pull_policy: never
+  restart: unless-stopped
+  mem_limit: 64m
+  profiles: [scenario]
+  volumes: ["./.build/control:/control:ro"]
+  networks: [bdl-net]
+  labels: {lab: bindplane-demo-lab, scenario: example}
+services:
+  gen-app:
+    environment: {SEED: "${SEED}", PROFILE: "${GEN_PROFILE}", EPS: "${EPS_APP}"}
+  gen-infra:
+    environment: {SEED: "${SEED}", PROFILE: "${GEN_PROFILE}", EPS: "${EPS_INFRA}"}
+  gen-security:
+    environment: {SEED: "${SEED}", PROFILE: "${GEN_PROFILE}", EPS: "${EPS_SECURITY}"}
+  gen-network:
+    environment: {SEED: "${SEED}", PROFILE: "${GEN_PROFILE}", EPS: "${EPS_NETWORK}"}
+  gen-example-edge:
+    <<: *sgen
+    environment: {SOURCE: infra, EPS: "8", SEED: "2011", PROFILE: "${GEN_PROFILE}", GATEWAY_HOST: gateway, CONTROL_FILE: /control/faults.json}
+networks:
+  bdl-net: {name: bdl-net, external: true}

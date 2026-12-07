@@ -1,0 +1,17 @@
+# Destination type `splunkhec_v2` v3. HEC in the lab image is HTTPS with a self-signed cert -> skip verify (lab only).
+apiVersion: bindplane.observiq.com/v1
+kind: Destination
+metadata:
+  name: bdl-dest-splunk
+  labels: {lab: bindplane-demo-lab}
+spec:
+  type: splunkhec_v2
+  parameters:
+    - {name: telemetry_types, value: [Logs]}
+    - {name: hostname, value: splunk}
+    - {name: port, value: 8088}
+    - {name: path, value: /services/collector/event}
+    - {name: token, value: "${SPLUNK_HEC_TOKEN}", sensitive: true}
+    - {name: index_logs, value: bdl_test}
+    - {name: enable_tls, value: true}
+    - {name: insecure_skip_verify, value: true}

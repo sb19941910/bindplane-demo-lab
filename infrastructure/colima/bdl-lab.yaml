@@ -1,0 +1,23 @@
+# Colima template for profile bdl-lab (copied to ~/.colima/bdl-lab/colima.yaml by scripts/colima-up.sh).
+# Only the first start uses this file; later starts reuse the profile config.
+cpu: 8
+memory: 24
+disk: 150
+arch: aarch64
+runtime: docker
+hostname: colima-bdl-lab
+kubernetes:
+  enabled: false
+autoActivate: false     # never switch the global docker context; Make uses DOCKER_CONTEXT
+network:
+  address: false
+  mode: shared
+vmType: vz
+rosetta: true           # amd64 emulation for optional Splunk (vendor-unsupported)
+binfmt: false
+mountType: virtiofs
+mountInotify: false
+mounts: []
+docker: {}
+forwardAgent: false
+sshConfig: false

@@ -1,0 +1,69 @@
+# Elasticsearch + Kibana 8.17.4 (arm64 native). Owner: destination-engineer.
+# Invoked through make/destinations.mk. Requires external network bdl-net (created by core module).
+# Required env (.env, no defaults for secrets): ELASTIC_PASSWORD, KIBANA_ENCRYPTION_KEY (>= 32 chars).
+name: bdl
+x-es-setup: &es-setup
+  image: curlimages/curl:8.11.1
+  restart: "no"
+  volumes: ["${BDL_ROOT:-../..}/infrastructure/destinations/elastic:/elastic:ro"]
+  entrypoint: ["sh", "/elastic/setup.sh"]
+  networks: [bdl-net]
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:${ELASTIC_VERSION:-8.17.4}
+    platform: linux/arm64
+    restart: unless-stopped
+    environment:
+      discovery.type: single-node
+      ELASTIC_PASSWORD: ${ELASTIC_PASSWORD:?set ELASTIC_PASSWORD in .env}
+      xpack.security.enabled: "true"
+      xpack.security.http.ssl.enabled: "false"
+      xpack.license.self_generated.type: basic
+      ES_JAVA_OPTS: -Xms${ES_HEAP:-2g} -Xmx${ES_HEAP:-2g}
+    volumes: ["bdl_elasticsearch-data:/usr/share/elasticsearch/data"]
+    ports: ["127.0.0.1:9200:9200"]
+    mem_limit: 3g
+    ulimits: {memlock: {soft: -1, hard: -1}}
+    networks: [bdl-net]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s -u elastic:$$ELASTIC_PASSWORD localhost:9200/_cluster/health | grep -qE '\"status\":\"(green|yellow)\"'"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+  elastic-setup:       # one-shot: kibana_system password, ILM, index templates
+    <<: *es-setup
+    command: ["es"]
+    depends_on: {elasticsearch: {condition: service_healthy}}
+    environment: {ELASTIC_PASSWORD: "${ELASTIC_PASSWORD}"}
+    mem_limit: 64m
+  kibana:
+    image: docker.elastic.co/kibana/kibana:${ELASTIC_VERSION:-8.17.4}
+    platform: linux/arm64
+    restart: unless-stopped
+    depends_on: {elastic-setup: {condition: service_completed_successfully}}
+    environment:
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+      ELASTICSEARCH_USERNAME: kibana_system
+      ELASTICSEARCH_PASSWORD: ${ELASTIC_PASSWORD}
+      XPACK_ENCRYPTEDSAVEDOBJECTS_ENCRYPTIONKEY: ${KIBANA_ENCRYPTION_KEY:?set KIBANA_ENCRYPTION_KEY in .env (>=32 chars)}
+      SERVER_PUBLICBASEURL: http://127.0.0.1:5601
+    ports: ["127.0.0.1:5601:5601"]
+    mem_limit: 1g
+    networks: [bdl-net]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s localhost:5601/api/status | grep -q '\"level\":\"available\"'"]
+      interval: 10s
+      timeout: 5s
+      retries: 40
+      start_period: 40s
+  kibana-setup:        # one-shot: data views
+    <<: *es-setup
+    command: ["kibana"]
+    depends_on: {kibana: {condition: service_healthy}}
+    environment: {ELASTIC_PASSWORD: "${ELASTIC_PASSWORD}"}
+    mem_limit: 64m
+volumes:
+  bdl_elasticsearch-data: {name: bdl_elasticsearch-data, labels: {lab: bindplane-demo-lab}}  # same as core.yml
+networks:
+  bdl-net: {name: bdl-net, external: true}

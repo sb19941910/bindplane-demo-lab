@@ -1,0 +1,35 @@
+# Splunk Enterprise (OPTIONAL, profile `splunk`). Owner: destination-engineer.
+# WARNING: Splunk publishes amd64 images only. On Apple Silicon it runs emulated (Rosetta in Colima vz,
+# or QEMU) = NOT supported by Splunk. Platform is declared explicitly; there is no silent fallback.
+# Licence: Splunk General Terms accepted via env (SPLUNK_START_ARGS/SPLUNK_GENERAL_TERMS below). Enterprise trial
+# (500 MB/day, 60 days), afterwards the Free licence (500 MB/day, NO authentication, reduced features) unless
+# a Developer licence is installed by you. Memory: limit 4g (contract). Never run with the full fleet.
+# Required env: SPLUNK_PASSWORD, SPLUNK_HEC_TOKEN. Index `bdl_test` is created over REST by infrastructure/destinations/scripts/splunk-setup.sh
+# (do NOT bind-mount files under /opt/splunk: the image's ansible does chown -R, a read-only mount makes it fail after a 7 min retry loop).
+name: bdl
+services:
+  splunk:
+    profiles: ["splunk"]
+    image: ${SPLUNK_IMAGE:-splunk/splunk:latest}
+    platform: ${SPLUNK_PLATFORM:?set SPLUNK_PLATFORM=linux/amd64 in .env (explicit emulation opt-in)}
+    restart: unless-stopped
+    environment:
+      SPLUNK_START_ARGS: --accept-license
+      SPLUNK_GENERAL_TERMS: --accept-sgt-current-at-splunk-com
+      SPLUNK_PASSWORD: ${SPLUNK_PASSWORD:?set SPLUNK_PASSWORD in .env}
+      SPLUNK_HEC_TOKEN: ${SPLUNK_HEC_TOKEN:?set SPLUNK_HEC_TOKEN in .env}
+    volumes:
+      - bdl_splunk-data:/opt/splunk/var
+    ports: ["127.0.0.1:8000:8000", "127.0.0.1:8088:8088", "127.0.0.1:8089:8089"]
+    mem_limit: 4g
+    networks: [bdl-net]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sk https://localhost:8088/services/collector/health | grep -q 'HEC is healthy'"]
+      interval: 15s
+      timeout: 5s
+      retries: 60
+      start_period: 120s
+volumes:
+  bdl_splunk-data: {name: bdl_splunk-data, labels: {lab: bindplane-demo-lab}}  # same as core.yml
+networks:
+  bdl-net: {name: bdl-net, external: true}

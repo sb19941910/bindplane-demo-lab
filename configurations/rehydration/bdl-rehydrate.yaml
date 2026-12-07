@@ -1,0 +1,50 @@
+# Configuration `bdl-rehydrate`: native "AWS S3 Rehydration" source -> processing -> destination.
+# AUTHORED, NOT-TESTED in Bindplane (needs BINDPLANE_OPAMP_ENDPOINT/BINDPLANE_SECRET_KEY + API key).
+# The same receiver (awss3rehydration v1.4.0 inside bindplane-agent 1.113.1) IS tested standalone, see docs.
+# Rendered by scripts/rehydrate-apply.sh. Variables: RH_START, RH_END (UTC, YYYY-MM-DDTHH:MM), RH_DEST
+# (bdl-dest-elasticsearch | bdl-dest-splunk | bdl-dest-dynatrace), S3_REGION, S3_BUCKET.
+# The collector running this config needs AWS_ENDPOINT_URL_S3=http://s3:8333, AWS_ACCESS_KEY_ID,
+# AWS_SECRET_ACCESS_KEY, AWS_REGION (the source has NO endpoint/credential parameter; see rehydrator service).
+apiVersion: bindplane.observiq.com/v2
+kind: Configuration
+metadata:
+  name: bdl-rehydrate
+  description: "Replay archived OTLP from S3 for a chosen time window and reprocess it."
+  labels: {lab: bindplane-demo-lab, scenario: base, group: rehydrate, platform: linux, agent-type: observiq-otel-collector}
+spec:
+  sources:
+    - id: s3-rehydrate
+      type: aws_s3_rehydration_v2
+      parameters:
+        - {name: telemetry_types, value: [Logs]}
+        - {name: region, value: "${S3_REGION}"}
+        - {name: bucket, value: "${S3_BUCKET}"}
+        - {name: prefix, value: archive}
+        - {name: starting_time, value: "${RH_START}"}
+        - {name: ending_time, value: "${RH_END}"}
+        - {name: delete_on_read, value: false}
+        - {name: storage_enable, value: true}
+        - {name: storage_directory, value: /storage/rehydrate}
+        - {name: poll_size, value: 1000}
+        - {name: batch_size, value: 100}
+      processors:
+        - id: mark-rehydrated
+          displayName: "Mark as rehydrated (original timestamps are kept)"
+          type: custom
+          parameters:
+            - {name: telemetry_types, value: [Logs]}
+            - name: configuration
+              value: |
+                transform/mark_rehydrated:
+                  error_mode: ignore
+                  log_statements:
+                    - context: log
+                      statements:
+                        - set(attributes["rehydrated"], true)
+                        - set(attributes["rehydrate.window"], "${RH_START}/${RH_END}")
+      routes:
+        logs: [{id: "0", components: ["destinations/${RH_DEST}"]}]
+  destinations:
+    - {id: "${RH_DEST}", name: "${RH_DEST}"}
+  selector:
+    matchLabels: {configuration: bdl-rehydrate}

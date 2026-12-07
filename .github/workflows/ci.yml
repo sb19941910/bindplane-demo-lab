@@ -1,0 +1,71 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  yamllint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install yamllint
+      - run: yamllint -c claude/ci/yamllint.yml infrastructure configurations scenarios .github .claude
+
+  compose-config:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: compose config for all modules and profiles (dummy env, no secrets)
+        run: claude/ci/compose-config.sh
+
+  shellcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: shellcheck (errors fail the build)
+        run: |
+          shellcheck --shell=bash -S error scripts/*.sh infrastructure/*/*.sh infrastructure/*/*/*.sh claude/ci/*.sh
+
+  python-compile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: compile all python files
+        run: find . -name '*.py' -not -path './.git/*' -print0 | xargs -0 python3 -m py_compile
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: grep-based secret scan (prints file and line only)
+        run: claude/ci/secret-scan.sh
+      - name: .env must never be tracked
+        run: "! git ls-files --error-unmatch .env 2>/dev/null"
+
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: required sections, local links, make targets mentioned exist
+        run: claude/ci/docs-check.sh
+
+  prompts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: prompts 01-10 complete, no placeholder text, slash commands present
+        run: claude/ci/prompt-check.sh

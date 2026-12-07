@@ -1,0 +1,105 @@
+# Scenario financial-services: fleet overlay (two data centers and branches). Merged into .build/compose.scenario.yml; applies to fleet-1..20 on the next
+# `make fleet-up`/`fleet-scale` (compose recreates only changed fleet-* services). Keeps configuration=bdl-fleet-<group> so the base
+# fleet configs still select these collectors; adds site labels and a scenario-specific agent name/hostname. Reverted by make scenario-clean.
+name: bdl
+services:
+  fleet-1:
+    hostname: bdl-fin-dc1-production-1
+    environment:
+      OPAMP_AGENT_NAME: bdl-fin-dc1-production-1
+      OPAMP_LABELS: configuration=bdl-fleet-production,lab=bindplane-demo-lab,scenario=${SCENARIO},group=production,zone=dc1,industry=financial-services
+  fleet-2:
+    hostname: bdl-fin-dc2-development-1
+    environment:
+      OPAMP_AGENT_NAME: bdl-fin-dc2-development-1
+      OPAMP_LABELS: configuration=bdl-fleet-development,lab=bindplane-demo-lab,scenario=${SCENARIO},group=development,zone=dc2,industry=financial-services
+  fleet-3:
+    hostname: bdl-fin-branch-security-1
+    environment:
+      OPAMP_AGENT_NAME: bdl-fin-branch-security-1
+      OPAMP_LABELS: configuration=bdl-fleet-security,lab=bindplane-demo-lab,scenario=${SCENARIO},group=security,zone=branch,industry=financial-services
+  fleet-4:
+    hostname: bdl-fin-dc1-infrastructure-1
+    environment:
+      OPAMP_AGENT_NAME: bdl-fin-dc1-infrastructure-1
+      OPAMP_LABELS: configuration=bdl-fleet-infrastructure,lab=bindplane-demo-lab,scenario=${SCENARIO},group=infrastructure,zone=dc1,industry=financial-services
+  fleet-5:
+    hostname: bdl-fin-dc2-remote-1
+    environment:
+      OPAMP_AGENT_NAME: bdl-fin-dc2-remote-1
+      OPAMP_LABELS: configuration=bdl-fleet-remote,lab=bindplane-demo-lab,scenario=${SCENARIO},group=remote,zone=dc2,industry=financial-services
+  fleet-6:
+    hostname: bdl-fin-branch-production-2
+    environment:
+      OPAMP_AGENT_NAME: bdl-fin-branch-production-2
+      OPAMP_LABELS: configuration=bdl-fleet-production,lab=bindplane-demo-lab,scenario=${SCENARIO},group=production,zone=branch,industry=financial-services
+  fleet-7:
+    hostname: bdl-fin-dc1-development-2
+    environment:
+      OPAMP_AGENT_NAME: bdl-fin-dc1-development-2
+      OPAMP_LABELS: configuration=bdl-fleet-development,lab=bindplane-demo-lab,scenario=${SCENARIO},group=development,zone=dc1,industry=financial-services
+  fleet-8:
+    hostname: bdl-fin-dc2-security-2
+    environment:
+      OPAMP_AGENT_NAME: bdl-fin-dc2-security-2
+      OPAMP_LABELS: configuration=bdl-fleet-security,lab=bindplane-demo-lab,scenario=${SCENARIO},group=security,zone=dc2,industry=financial-services
+  fleet-9:
+    hostname: bdl-fin-branch-infrastructure-2
+    environment:
+      OPAMP_AGENT_NAME: bdl-fin-branch-infrastructure-2
+      OPAMP_LABELS: configuration=bdl-fleet-infrastructure,lab=bindplane-demo-lab,scenario=${SCENARIO},group=infrastructure,zone=branch,industry=financial-services
+  fleet-10:
+    hostname: bdl-fin-dc1-remote-2
+    environment:
+      OPAMP_AGENT_NAME: bdl-fin-dc1-remote-2
+      OPAMP_LABELS: configuration=bdl-fleet-remote,lab=bindplane-demo-lab,scenario=${SCENARIO},group=remote,zone=dc1,industry=financial-services
+  fleet-11:
+    hostname: bdl-fin-dc2-production-3
+    environment:
+      OPAMP_AGENT_NAME: bdl-fin-dc2-production-3
+      OPAMP_LABELS: configuration=bdl-fleet-production,lab=bindplane-demo-lab,scenario=${SCENARIO},group=production,zone=dc2,industry=financial-services
+  fleet-12:
+    hostname: bdl-fin-branch-development-3
+    environment:
+      OPAMP_AGENT_NAME: bdl-fin-branch-development-3
+      OPAMP_LABELS: configuration=bdl-fleet-development,lab=bindplane-demo-lab,scenario=${SCENARIO},group=development,zone=branch,industry=financial-services
+  fleet-13:
+    hostname: bdl-fin-dc1-security-3
+    environment:
+      OPAMP_AGENT_NAME: bdl-fin-dc1-security-3
+      OPAMP_LABELS: configuration=bdl-fleet-security,lab=bindplane-demo-lab,scenario=${SCENARIO},group=security,zone=dc1,industry=financial-services
+  fleet-14:
+    hostname: bdl-fin-dc2-infrastructure-3
+    environment:
+      OPAMP_AGENT_NAME: bdl-fin-dc2-infrastructure-3
+      OPAMP_LABELS: configuration=bdl-fleet-infrastructure,lab=bindplane-demo-lab,scenario=${SCENARIO},group=infrastructure,zone=dc2,industry=financial-services
+  fleet-15:
+    hostname: bdl-fin-branch-remote-3
+    environment:
+      OPAMP_AGENT_NAME: bdl-fin-branch-remote-3
+      OPAMP_LABELS: configuration=bdl-fleet-remote,lab=bindplane-demo-lab,scenario=${SCENARIO},group=remote,zone=branch,industry=financial-services
+  fleet-16:
+    hostname: bdl-fin-dc1-production-4
+    environment:
+      OPAMP_AGENT_NAME: bdl-fin-dc1-production-4
+      OPAMP_LABELS: configuration=bdl-fleet-production,lab=bindplane-demo-lab,scenario=${SCENARIO},group=production,zone=dc1,industry=financial-services
+  fleet-17:
+    hostname: bdl-fin-dc2-development-4
+    environment:
+      OPAMP_AGENT_NAME: bdl-fin-dc2-development-4
+      OPAMP_LABELS: configuration=bdl-fleet-development,lab=bindplane-demo-lab,scenario=${SCENARIO},group=development,zone=dc2,industry=financial-services
+  fleet-18:
+    hostname: bdl-fin-branch-security-4
+    environment:
+      OPAMP_AGENT_NAME: bdl-fin-branch-security-4
+      OPAMP_LABELS: configuration=bdl-fleet-security,lab=bindplane-demo-lab,scenario=${SCENARIO},group=security,zone=branch,industry=financial-services
+  fleet-19:
+    hostname: bdl-fin-dc1-infrastructure-4
+    environment:
+      OPAMP_AGENT_NAME: bdl-fin-dc1-infrastructure-4
+      OPAMP_LABELS: configuration=bdl-fleet-infrastructure,lab=bindplane-demo-lab,scenario=${SCENARIO},group=infrastructure,zone=dc1,industry=financial-services
+  fleet-20:
+    hostname: bdl-fin-dc2-remote-4
+    environment:
+      OPAMP_AGENT_NAME: bdl-fin-dc2-remote-4
+      OPAMP_LABELS: configuration=bdl-fleet-remote,lab=bindplane-demo-lab,scenario=${SCENARIO},group=remote,zone=dc2,industry=financial-services

@@ -1,0 +1,21 @@
+# Destination for all fleet configs: OTLP/gRPC to the bdl-gateway collector (service `gateway`, owned by pipeline-engineer).
+# Fleet telemetry is therefore visible in the same destinations as the gateway. If the gateway is not running the
+# fleet collectors keep running (bounded in-memory queue, retries are logged).
+apiVersion: bindplane.observiq.com/v1
+kind: Destination
+metadata:
+  name: bdl-dest-fleet-otlp
+  labels: {lab: bindplane-demo-lab, scenario: base}
+spec:
+  type: otlp_grpc
+  parameters:
+    - {name: telemetry_types, value: [Logs, Metrics]}
+    - {name: hostname, value: gateway}
+    - {name: protocol, value: grpc}
+    - {name: grpc_port, value: 4317}
+    - {name: enable_tls, value: false}
+    - {name: timeout, value: 10}
+    - {name: sending_queue_enabled, value: true}
+    - {name: sending_queue_queue_size, value: 200}
+    - {name: persistent_queue_enabled, value: false}
+    - {name: retry_on_failure_enabled, value: true}

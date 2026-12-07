@@ -1,0 +1,105 @@
+# Scenario retail: fleet overlay (stores in three regions). Merged into .build/compose.scenario.yml; applies to fleet-1..20 on the next
+# `make fleet-up`/`fleet-scale` (compose recreates only changed fleet-* services). Keeps configuration=bdl-fleet-<group> so the base
+# fleet configs still select these collectors; adds site labels and a scenario-specific agent name/hostname. Reverted by make scenario-clean.
+name: bdl
+services:
+  fleet-1:
+    hostname: bdl-retail-emea-store-01
+    environment:
+      OPAMP_AGENT_NAME: bdl-retail-emea-store-01
+      OPAMP_LABELS: configuration=bdl-fleet-production,lab=bindplane-demo-lab,scenario=${SCENARIO},group=production,region=emea,store=store-01,industry=retail
+  fleet-2:
+    hostname: bdl-retail-amer-store-02
+    environment:
+      OPAMP_AGENT_NAME: bdl-retail-amer-store-02
+      OPAMP_LABELS: configuration=bdl-fleet-development,lab=bindplane-demo-lab,scenario=${SCENARIO},group=development,region=amer,store=store-02,industry=retail
+  fleet-3:
+    hostname: bdl-retail-apac-store-03
+    environment:
+      OPAMP_AGENT_NAME: bdl-retail-apac-store-03
+      OPAMP_LABELS: configuration=bdl-fleet-security,lab=bindplane-demo-lab,scenario=${SCENARIO},group=security,region=apac,store=store-03,industry=retail
+  fleet-4:
+    hostname: bdl-retail-emea-store-04
+    environment:
+      OPAMP_AGENT_NAME: bdl-retail-emea-store-04
+      OPAMP_LABELS: configuration=bdl-fleet-infrastructure,lab=bindplane-demo-lab,scenario=${SCENARIO},group=infrastructure,region=emea,store=store-04,industry=retail
+  fleet-5:
+    hostname: bdl-retail-amer-store-05
+    environment:
+      OPAMP_AGENT_NAME: bdl-retail-amer-store-05
+      OPAMP_LABELS: configuration=bdl-fleet-remote,lab=bindplane-demo-lab,scenario=${SCENARIO},group=remote,region=amer,store=store-05,industry=retail
+  fleet-6:
+    hostname: bdl-retail-apac-store-06
+    environment:
+      OPAMP_AGENT_NAME: bdl-retail-apac-store-06
+      OPAMP_LABELS: configuration=bdl-fleet-production,lab=bindplane-demo-lab,scenario=${SCENARIO},group=production,region=apac,store=store-06,industry=retail
+  fleet-7:
+    hostname: bdl-retail-emea-store-07
+    environment:
+      OPAMP_AGENT_NAME: bdl-retail-emea-store-07
+      OPAMP_LABELS: configuration=bdl-fleet-development,lab=bindplane-demo-lab,scenario=${SCENARIO},group=development,region=emea,store=store-07,industry=retail
+  fleet-8:
+    hostname: bdl-retail-amer-store-08
+    environment:
+      OPAMP_AGENT_NAME: bdl-retail-amer-store-08
+      OPAMP_LABELS: configuration=bdl-fleet-security,lab=bindplane-demo-lab,scenario=${SCENARIO},group=security,region=amer,store=store-08,industry=retail
+  fleet-9:
+    hostname: bdl-retail-apac-store-09
+    environment:
+      OPAMP_AGENT_NAME: bdl-retail-apac-store-09
+      OPAMP_LABELS: configuration=bdl-fleet-infrastructure,lab=bindplane-demo-lab,scenario=${SCENARIO},group=infrastructure,region=apac,store=store-09,industry=retail
+  fleet-10:
+    hostname: bdl-retail-emea-store-10
+    environment:
+      OPAMP_AGENT_NAME: bdl-retail-emea-store-10
+      OPAMP_LABELS: configuration=bdl-fleet-remote,lab=bindplane-demo-lab,scenario=${SCENARIO},group=remote,region=emea,store=store-10,industry=retail
+  fleet-11:
+    hostname: bdl-retail-amer-store-11
+    environment:
+      OPAMP_AGENT_NAME: bdl-retail-amer-store-11
+      OPAMP_LABELS: configuration=bdl-fleet-production,lab=bindplane-demo-lab,scenario=${SCENARIO},group=production,region=amer,store=store-11,industry=retail
+  fleet-12:
+    hostname: bdl-retail-apac-store-12
+    environment:
+      OPAMP_AGENT_NAME: bdl-retail-apac-store-12
+      OPAMP_LABELS: configuration=bdl-fleet-development,lab=bindplane-demo-lab,scenario=${SCENARIO},group=development,region=apac,store=store-12,industry=retail
+  fleet-13:
+    hostname: bdl-retail-emea-store-13
+    environment:
+      OPAMP_AGENT_NAME: bdl-retail-emea-store-13
+      OPAMP_LABELS: configuration=bdl-fleet-security,lab=bindplane-demo-lab,scenario=${SCENARIO},group=security,region=emea,store=store-13,industry=retail
+  fleet-14:
+    hostname: bdl-retail-amer-store-14
+    environment:
+      OPAMP_AGENT_NAME: bdl-retail-amer-store-14
+      OPAMP_LABELS: configuration=bdl-fleet-infrastructure,lab=bindplane-demo-lab,scenario=${SCENARIO},group=infrastructure,region=amer,store=store-14,industry=retail
+  fleet-15:
+    hostname: bdl-retail-apac-store-15
+    environment:
+      OPAMP_AGENT_NAME: bdl-retail-apac-store-15
+      OPAMP_LABELS: configuration=bdl-fleet-remote,lab=bindplane-demo-lab,scenario=${SCENARIO},group=remote,region=apac,store=store-15,industry=retail
+  fleet-16:
+    hostname: bdl-retail-emea-store-16
+    environment:
+      OPAMP_AGENT_NAME: bdl-retail-emea-store-16
+      OPAMP_LABELS: configuration=bdl-fleet-production,lab=bindplane-demo-lab,scenario=${SCENARIO},group=production,region=emea,store=store-16,industry=retail
+  fleet-17:
+    hostname: bdl-retail-amer-store-17
+    environment:
+      OPAMP_AGENT_NAME: bdl-retail-amer-store-17
+      OPAMP_LABELS: configuration=bdl-fleet-development,lab=bindplane-demo-lab,scenario=${SCENARIO},group=development,region=amer,store=store-17,industry=retail
+  fleet-18:
+    hostname: bdl-retail-apac-store-18
+    environment:
+      OPAMP_AGENT_NAME: bdl-retail-apac-store-18
+      OPAMP_LABELS: configuration=bdl-fleet-security,lab=bindplane-demo-lab,scenario=${SCENARIO},group=security,region=apac,store=store-18,industry=retail
+  fleet-19:
+    hostname: bdl-retail-emea-store-19
+    environment:
+      OPAMP_AGENT_NAME: bdl-retail-emea-store-19
+      OPAMP_LABELS: configuration=bdl-fleet-infrastructure,lab=bindplane-demo-lab,scenario=${SCENARIO},group=infrastructure,region=emea,store=store-19,industry=retail
+  fleet-20:
+    hostname: bdl-retail-amer-store-20
+    environment:
+      OPAMP_AGENT_NAME: bdl-retail-amer-store-20
+      OPAMP_LABELS: configuration=bdl-fleet-remote,lab=bindplane-demo-lab,scenario=${SCENARIO},group=remote,region=amer,store=store-20,industry=retail

@@ -1,0 +1,4 @@
+{"index_patterns": ["logs-bdl*-*"], "data_stream": {}, "priority": 500, "composed_of": ["ecs@mappings"],
+ "template": {"settings": {"number_of_shards": 1, "number_of_replicas": 0,
+   "index.lifecycle.name": "bdl-logs", "index.mapping.total_fields.limit": 2000},
+  "mappings": {"dynamic": true, "properties": {"@timestamp": {"type": "date"}, "message": {"type": "match_only_text"}}}}}

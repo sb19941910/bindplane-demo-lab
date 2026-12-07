@@ -1,0 +1,10 @@
+# Core module: shared named volumes. Network bdl-net is EXTERNAL everywhere; it is created idempotently by
+# scripts/ensure-network.sh (called from scripts/compose.sh before up/run/create/start, and `make ensure-network`).
+name: bdl
+networks:
+  bdl-net: { name: bdl-net, external: true }
+volumes:
+  bdl_elasticsearch-data: { name: bdl_elasticsearch-data, labels: { lab: bindplane-demo-lab } }
+  bdl_kibana-data:        { name: bdl_kibana-data,        labels: { lab: bindplane-demo-lab } }
+  bdl_splunk-data:        { name: bdl_splunk-data,        labels: { lab: bindplane-demo-lab } }
+  bdl_s3-data:            { name: bdl_s3-data,            labels: { lab: bindplane-demo-lab } }

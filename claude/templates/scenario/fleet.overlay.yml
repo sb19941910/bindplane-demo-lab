@@ -1,0 +1,9 @@
+# Scenario fleet overlay: renames fleet collectors to sites and adds labels. Keep configuration=bdl-fleet-<group> so the
+# base fleet configs still select these collectors. Reverted by make scenario-clean.
+name: bdl
+services:
+  fleet-1:
+    hostname: bdl-example-site-a-production-1
+    environment:
+      OPAMP_AGENT_NAME: bdl-example-site-a-production-1
+      OPAMP_LABELS: configuration=bdl-fleet-production,lab=bindplane-demo-lab,scenario=${SCENARIO},group=production,site=site-a

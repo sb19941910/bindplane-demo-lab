@@ -1,0 +1,56 @@
+# Fleet group: infrastructure. cost control: 50 percent sampling of DEBUG/INFO, WARN and above always kept.
+# Collectors join via OPAMP_LABELS configuration=bdl-fleet-infrastructure (selector below). Source of truth for rollback.
+apiVersion: bindplane.observiq.com/v2
+kind: Configuration
+metadata:
+  name: bdl-fleet-infrastructure
+  description: "Fleet group infrastructure: cost control: 50 percent sampling of DEBUG/INFO, WARN and above always kept."
+  labels: {lab: bindplane-demo-lab, scenario: base, group: infrastructure, platform: linux, agent-type: observiq-otel-collector}
+spec:
+  sources:
+    - id: syslog-in
+      type: syslog
+      parameters:
+        - {name: listen_ip, value: 0.0.0.0}
+        - {name: listen_port, value: 5514}
+        - {name: protocol, value: rfc3164}
+        - {name: connection_type, value: udp}
+        - {name: parse_to, value: attributes}
+        - {name: data_flow, value: high}
+        - {name: async_readers, value: 1}
+        - {name: async_processors, value: 1}
+        - {name: max_queue_length, value: 50}
+      processors:
+        - id: sample-low-severity
+          displayName: "Sample 50 percent of DEBUG/INFO"
+          type: sampling
+          parameters:
+            - {name: condition, value: {ottl: 'severity_number < 13'}}
+            - {name: drop_ratio, value: "0.50"}
+        - id: tag-group
+          displayName: "Tag group=infrastructure"
+          type: custom
+          parameters:
+            - {name: telemetry_types, value: [Logs]}
+            - name: configuration
+              value: |
+                transform/tag_infrastructure:
+                  error_mode: ignore
+                  log_statements:
+                    - context: log
+                      statements:
+                        - set(attributes["fleet.group"], "infrastructure")
+                        - set(attributes["fleet.config"], "bdl-fleet-infrastructure")
+      routes:
+        logs: [{id: "0", components: ["destinations/bdl-dest-fleet-otlp"]}]
+    - id: host-metrics
+      type: host
+      parameters:
+        - {name: enable_process, value: false}
+        - {name: collection_interval, value: 60}
+      routes:
+        metrics: [{id: "0", components: ["destinations/bdl-dest-fleet-otlp"]}]
+  destinations:
+    - {id: bdl-dest-fleet-otlp, name: bdl-dest-fleet-otlp}
+  selector:
+    matchLabels: {configuration: bdl-fleet-infrastructure}

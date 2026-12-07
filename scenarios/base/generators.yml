@@ -1,0 +1,24 @@
+# Scenario base: generator overlay (compose override merged into .build/compose.scenario.yml by make scenario-use).
+# Overrides the base gen-* services (EPS/SEED/profile come from scenario.env) and adds scenario-only gen-base-* services
+# (profile `scenario`, label scenario=base, same image/network as the base generators; no ports, no volumes).
+name: bdl
+x-sgen: &sgen
+  image: bdl-gen:1
+  pull_policy: never
+  restart: unless-stopped
+  mem_limit: 64m
+  profiles: [scenario]
+  volumes: ["./.build/control:/control:ro"]
+  networks: [bdl-net]
+  labels: {lab: bindplane-demo-lab, scenario: base}
+services:
+  gen-app:
+    environment: {SEED: "${SEED}", PROFILE: "${GEN_PROFILE}", EPS: "${EPS_APP}"}
+  gen-infra:
+    environment: {SEED: "${SEED}", PROFILE: "${GEN_PROFILE}", EPS: "${EPS_INFRA}"}
+  gen-security:
+    environment: {SEED: "${SEED}", PROFILE: "${GEN_PROFILE}", EPS: "${EPS_SECURITY}"}
+  gen-network:
+    environment: {SEED: "${SEED}", PROFILE: "${GEN_PROFILE}", EPS: "${EPS_NETWORK}"}
+networks:
+  bdl-net: {name: bdl-net, external: true}

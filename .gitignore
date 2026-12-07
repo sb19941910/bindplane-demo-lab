@@ -1,0 +1,13 @@
+.env
+.secrets/
+*.key
+*.pem
+data/
+.DS_Store
+.env.*
+!.env.example
+.build/
+*.secret
+*.log
+__pycache__/
+.venv/

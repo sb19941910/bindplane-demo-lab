@@ -1,0 +1,30 @@
+# Scenario enterprise-it: generator overlay (compose override merged into .build/compose.scenario.yml by make scenario-use).
+# Overrides the base gen-* services (EPS/SEED/profile come from scenario.env) and adds scenario-only gen-eit-* services
+# (profile `scenario`, label scenario=enterprise-it, same image/network as the base generators; no ports, no volumes).
+name: bdl
+x-sgen: &sgen
+  image: bdl-gen:1
+  pull_policy: never
+  restart: unless-stopped
+  mem_limit: 64m
+  profiles: [scenario]
+  volumes: ["./.build/control:/control:ro"]
+  networks: [bdl-net]
+  labels: {lab: bindplane-demo-lab, scenario: enterprise-it}
+services:
+  gen-app:
+    environment: {SEED: "${SEED}", PROFILE: "${GEN_PROFILE}", EPS: "${EPS_APP}"}
+  gen-infra:
+    environment: {SEED: "${SEED}", PROFILE: "${GEN_PROFILE}", EPS: "${EPS_INFRA}"}
+  gen-security:
+    environment: {SEED: "${SEED}", PROFILE: "${GEN_PROFILE}", EPS: "${EPS_SECURITY}"}
+  gen-network:
+    environment: {SEED: "${SEED}", PROFILE: "${GEN_PROFILE}", EPS: "${EPS_NETWORK}"}
+  gen-eit-dev:
+    <<: *sgen
+    environment: {SOURCE: app, EPS: "5", SEED: "4411", PROFILE: "${GEN_PROFILE}", GATEWAY_HOST: gateway, CONTROL_FILE: /control/faults.json}
+  gen-eit-prod:
+    <<: *sgen
+    environment: {SOURCE: app, EPS: "10", SEED: "4412", PROFILE: "${GEN_PROFILE}", GATEWAY_HOST: gateway, CONTROL_FILE: /control/faults.json}
+networks:
+  bdl-net: {name: bdl-net, external: true}

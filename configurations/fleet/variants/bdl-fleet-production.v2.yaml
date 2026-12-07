@@ -1,0 +1,70 @@
+# VARIANT v2 (rollout demo): production + drop /healthz noise. Fleet group: production. strict: drop DEBUG, redact PII before leaving the host.
+# Collectors join via OPAMP_LABELS configuration=bdl-fleet-production (selector below). Source of truth for rollback.
+apiVersion: bindplane.observiq.com/v2
+kind: Configuration
+metadata:
+  name: bdl-fleet-production
+  description: "Fleet group production: strict: drop DEBUG, redact PII before leaving the host."
+  labels: {lab: bindplane-demo-lab, scenario: base, group: production, platform: linux, agent-type: observiq-otel-collector}
+spec:
+  sources:
+    - id: syslog-in
+      type: syslog
+      parameters:
+        - {name: listen_ip, value: 0.0.0.0}
+        - {name: listen_port, value: 5514}
+        - {name: protocol, value: rfc3164}
+        - {name: connection_type, value: udp}
+        - {name: parse_to, value: attributes}
+        - {name: data_flow, value: high}
+        - {name: async_readers, value: 1}
+        - {name: async_processors, value: 1}
+        - {name: max_queue_length, value: 50}
+      processors:
+        - id: sev-INFO
+          displayName: "Drop below INFO"
+          type: filter_severity
+          parameters:
+            - {name: condition, value: ""}
+            - {name: severity, value: INFO}
+        - id: redact-pii
+          displayName: "Redact PII (email, card, phone, IPv4)"
+          type: redact_sensitive_data
+          parameters:
+            - {name: telemetry_types, value: [Logs]}
+            - {name: redaction_strategy, value: Censor with Asterisks}
+            - {name: redaction_rules, value: [Email, Credit Card, US Phone Number, International Phone Number, IPv4 Address]}
+        - id: drop-healthz
+          displayName: "Drop /healthz health-check logs (v2)"
+          type: filter-by-condition
+          parameters:
+            - {name: telemetry_types, value: [Logs]}
+            - {name: action, value: exclude}
+            - {name: condition, value: {ottl: 'IsMatch(attributes["message"], "healthz")'}}
+        - id: tag-group
+          displayName: "Tag group=production"
+          type: custom
+          parameters:
+            - {name: telemetry_types, value: [Logs]}
+            - name: configuration
+              value: |
+                transform/tag_production:
+                  error_mode: ignore
+                  log_statements:
+                    - context: log
+                      statements:
+                        - set(attributes["fleet.group"], "production")
+                        - set(attributes["fleet.config"], "bdl-fleet-production")
+      routes:
+        logs: [{id: "0", components: ["destinations/bdl-dest-fleet-otlp"]}]
+    - id: host-metrics
+      type: host
+      parameters:
+        - {name: enable_process, value: false}
+        - {name: collection_interval, value: 60}
+      routes:
+        metrics: [{id: "0", components: ["destinations/bdl-dest-fleet-otlp"]}]
+  destinations:
+    - {id: bdl-dest-fleet-otlp, name: bdl-dest-fleet-otlp}
+  selector:
+    matchLabels: {configuration: bdl-fleet-production}

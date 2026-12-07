@@ -1,0 +1,18 @@
+# Destination type `dynatrace_otlp` v5 (SaaS). Token scopes: logs.ingest, metrics.ingest, openTelemetryTrace.ingest.
+# DT_ENV_ID / DT_API_TOKEN come from .env only (optional; destination is skipped when unset).
+apiVersion: bindplane.observiq.com/v1
+kind: Destination
+metadata:
+  name: bdl-dest-dynatrace
+  labels: {lab: bindplane-demo-lab}
+spec:
+  type: dynatrace_otlp
+  parameters:
+    - {name: telemetry_types, value: [Logs, Metrics]}
+    - {name: deployment_type, value: SaaS}
+    - {name: your_environment_id, value: "${DT_ENV_ID}"}
+    - {name: dynatrace_api_token, value: "${DT_API_TOKEN}", sensitive: true}
+    - {name: drop_raw_copy, value: true}
+    - {name: retry_on_failure_enabled, value: true}
+    - {name: sending_queue_enabled, value: true}
+    - {name: persistent_queue_enabled, value: false}
