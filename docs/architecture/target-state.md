@@ -71,7 +71,7 @@ infrastructure/{colima,compose,collectors,generators,storage,destinations}/
 configurations/{pipelines,fleet,destinations,archiving,rehydration}/
 scenarios/<name>/{scenario.env, generators.yml, pipeline.overlay.*, README.md}
 scripts/   Makefile   tests/   docs/{architecture,assessment,demos,customization,troubleshooting,validation}/
-claude/  .claude/  .gitlab-ci.yml  README.md  CLAUDE.md  .env.example  .gitignore
+claude/  .claude/  .github/workflows/ci.yml  README.md  CLAUDE.md  .env.example  .gitignore
 ```
 
 ### 2.6 Make target contract
@@ -102,7 +102,7 @@ A scenario is a directory `scenarios/<name>/` consumed by `make scenario-use S=<
 | fleet-management-engineer | configurations/fleet/, infrastructure/collectors/, docs/demos/fleet-management.md |
 | customer-scenario-engineer | scenarios/, docs/demos/customer-scenarios.md |
 | validation-engineer | tests/, docs/validation/ |
-| enablement-engineer | README.md, CLAUDE.md, claude/, docs/customization/, docs/troubleshooting/, .gitlab-ci.yml, .claude/commands/ |
+| enablement-engineer | README.md, CLAUDE.md, claude/, docs/customization/, docs/troubleshooting/, .github/workflows/ci.yml, .claude/commands/ |
 Unowned (propose in writing to lead): `.env.example`, `.gitignore`. Recommendation: infrastructure owns both; others send requested variables via the lead or append to `docs/architecture/env-requests.md` (auditor merges into 2.4).
 
 ## 3. Build order
@@ -111,7 +111,7 @@ Unowned (propose in writing to lead): `.env.example`, `.gitignore`. Recommendati
 3. **pipeline** (generators, base pipeline library, gateway collector) + **destination** (Elastic first, then Splunk/DT) in parallel.
 4. **storage-rehydration** (archive destination, rehydration flow) and **fleet-management** (N collectors, labels, rollout/rollback).
 5. **customer-scenario** overlays (port admiral as `admiral-siem` reference first).
-6. **validation** runs after each stage, independent; **enablement** last (README, prompts, GitLab CI).
+6. **validation** runs after each stage, independent; **enablement** last (README, prompts, GitHub Actions CI).
 
 ## 4. Resource budget (48 GB host, Colima VM 32 GiB, 10 CPU; macOS + apps keep about 14 GB)
 | Component | Limit | Notes |

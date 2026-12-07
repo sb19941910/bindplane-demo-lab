@@ -3,6 +3,8 @@ export PATH="$HOME/.local/bin:$PATH" DOCKER_CONTEXT=colima-bdl-lab
 BDL_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"; cd "$BDL_ROOT"
 [ -f .env ] || { echo "no .env (make env)"; exit 1; }
 set -a; . ./.env; set +a
+# ONE prefix for everything: archive destination writes it, rehydrate (managed + standalone) reads it.
+export S3_ARCHIVE_PREFIX="${S3_ARCHIVE_PREFIX:-archive}"
 : "${S3_ACCESS_KEY:?S3_ACCESS_KEY unset}" "${S3_SECRET_KEY:?S3_SECRET_KEY unset}" "${S3_BUCKET:=bdl-archive}" "${S3_REGION:=us-east-1}"
 [ "$(docker info --format '{{.Name}}' 2>/dev/null)" = colima-bdl-lab ] || { echo "FAIL: daemon is not colima-bdl-lab"; exit 1; }
 # aws-cli against the in-network endpoint

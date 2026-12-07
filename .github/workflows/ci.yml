@@ -51,7 +51,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: grep-based secret scan (prints file and line only)
+      - name: secret scan, worktree and full git history (prints file/commit and rule only)
         run: claude/ci/secret-scan.sh
       - name: .env must never be tracked
         run: "! git ls-files --error-unmatch .env 2>/dev/null"

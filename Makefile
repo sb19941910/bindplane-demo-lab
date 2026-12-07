@@ -6,6 +6,8 @@ export BDL_ROOT := $(CURDIR)
 SHELL := /bin/bash
 PROFILES ?=
 export PROFILES
+# every profile used by any module; used by down/ps/logs/reset so profiled services are never missed (project bdl only)
+ALL_PROFILES := splunk storage fleet rehydrate scenario
 COMPOSE := scripts/compose.sh
 
 .DEFAULT_GOAL := help
@@ -31,18 +33,18 @@ ensure-network: guard ## create shared network bdl-net if missing (idempotent, s
 	@scripts/ensure-network.sh
 up-core: guard ## safe: create bdl-net + shared volumes only; creates/touches NO container (locked)
 	@scripts/lock.sh scripts/ensure-core.sh
-up: guard ## start stack (locked, creates bdl-net): make up PROFILES="splunk storage dt"
+up: guard ## start stack (locked, creates bdl-net): make up PROFILES="splunk storage fleet"
 	@$(COMPOSE) up -d --remove-orphans
 down: guard ## stop stack (keeps volumes)
-	@PROFILES="splunk storage dt" $(COMPOSE) down --remove-orphans
+	@PROFILES="$(ALL_PROFILES)" $(COMPOSE) down
 reset: guard ## DESTROY project bdl only (containers, volumes, network); CONFIRM=yes skips prompt
 	@scripts/reset.sh
 status: ## colima profile, project containers, resources
 	@scripts/status.sh
 ps: guard ## compose ps
-	@PROFILES="splunk storage dt" $(COMPOSE) ps
+	@PROFILES="$(ALL_PROFILES)" $(COMPOSE) ps
 logs: guard ## logs: make logs S=<service>
-	@PROFILES="splunk storage dt" $(COMPOSE) logs -f --tail=100 $(S)
+	@PROFILES="$(ALL_PROFILES)" $(COMPOSE) logs -f --tail=100 $(S)
 doctor: ## preflight checks
 	@scripts/doctor.sh
 

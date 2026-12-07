@@ -19,7 +19,7 @@ spec:
         - {name: telemetry_types, value: [Logs]}
         - {name: region, value: "${S3_REGION}"}
         - {name: bucket, value: "${S3_BUCKET}"}
-        - {name: prefix, value: archive}
+        - {name: prefix, value: "${S3_ARCHIVE_PREFIX}"}
         - {name: starting_time, value: "${RH_START}"}
         - {name: ending_time, value: "${RH_END}"}
         - {name: delete_on_read, value: false}

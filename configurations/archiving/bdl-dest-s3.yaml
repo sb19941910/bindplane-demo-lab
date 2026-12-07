@@ -14,7 +14,7 @@ spec:
     - {name: telemetry_types, value: [Logs, Metrics, Traces]}
     - {name: region, value: "${S3_REGION}"}
     - {name: bucket, value: "${S3_BUCKET}"}
-    - {name: prefix, value: archive}
+    - {name: prefix, value: "${S3_ARCHIVE_PREFIX}"}   # default archive; same variable read by rehydrate (single source of truth)
     - {name: logs_marshaler, value: otlp_json}
     - {name: metrics_marshaler, value: otlp_json}
     - {name: traces_marshaler, value: otlp_json}

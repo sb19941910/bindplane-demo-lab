@@ -42,14 +42,14 @@ Recommendation for S3: **SeaweedFS primary, Garage fallback**, plus a spike that
 | G7 Shared Bindplane project (other SEs' configs visible) | Medium | Name collisions, accidental edits/deletes | Prefix `bdl-`, label `lab=bindplane-demo-lab`, never `delete` unscoped | fleet-management |
 | G8 Fleet demo needs ~10 collectors; admiral has 1 | Medium | RAM: bindplane-agent 816 MB image, 128-256 MB runtime each | Generate N collector services via compose `scale` or profile; mem_limit 192m | fleet-management |
 | G9 Progressive rollouts license unknown | Medium | Staged rollout demo | Check project license; fall back to standard rollouts | fleet-management |
-| G10 No `.env.example`, minimal `.gitignore`, no git/GitLab | Medium | Cannot publish | Create; ask user for GitLab URL/auth | enablement |
+| G10 No `.env.example`, minimal `.gitignore`, no git/GitHub | Medium | Cannot publish | Create; ask user for GitHub repo URL/auth | enablement |
 | G11 Splunk/Elastic version pins mixed (ES 8.17.4 pre-9.x) | Low | Older but works on arm64 | Keep 8.17.x for stability | destination |
 | G12 Colima rosetta on but amd64 emulation performance untested | Low | Splunk | Benchmark in spike | infrastructure |
 | G13 Dynatrace destination is optional but token required | Low | Demos without DT | Keep optional profile | destination |
 | G14 Running Colima profile shared with k3d `lab-telemetry-lab` | Low | RAM contention | Ask user before stopping; use separate profile | infrastructure |
 
 ## 3. Open questions (need user)
-1. GitLab host/group URL and auth (SSH or PAT).
+1. GitHub owner/repo URL and auth (SSH, gh login or PAT).
 2. May we create a new Colima profile `bdl-lab` (32 GiB) next to `dynatrace-lab`, and stop `dynatrace-lab` while it runs? (Currently Running with a k3d lab.)
 3. Credentials for the lab: Bindplane project/API key (already in profile `default`, reuse?), DT tenant token (optional), Splunk acceptance of amd64 emulation.
 4. Is the Bindplane SE project licensed for Enterprise (progressive rollouts)?

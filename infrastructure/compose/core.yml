@@ -4,7 +4,9 @@ name: bdl
 networks:
   bdl-net: { name: bdl-net, external: true }
 volumes:
-  bdl_elasticsearch-data: { name: bdl_elasticsearch-data, labels: { lab: bindplane-demo-lab } }
+  # key is `elasticsearch-data` (not bdl_...) on purpose: the existing volume carries com.docker.compose.volume=elasticsearch-data and no `lab` label;
+  # a different key or extra labels make compose offer "Recreate (data will be lost)?". Keep identical in elastic.yml. Do not add labels here.
+  elasticsearch-data:     { name: bdl_elasticsearch-data }
   bdl_kibana-data:        { name: bdl_kibana-data,        labels: { lab: bindplane-demo-lab } }
   bdl_splunk-data:        { name: bdl_splunk-data,        labels: { lab: bindplane-demo-lab } }
   bdl_s3-data:            { name: bdl_s3-data,            labels: { lab: bindplane-demo-lab } }

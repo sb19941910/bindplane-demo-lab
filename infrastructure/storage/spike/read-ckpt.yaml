@@ -4,13 +4,13 @@ receivers:
   awss3rehydration:
     region: ${env:S3_REGION}
     s3_bucket: ${env:S3_BUCKET}
-    s3_prefix: spike
+    s3_prefix: ${env:RH_PREFIX}
     starting_time: ${env:RH_START}
     ending_time: ${env:RH_END}
     delete_on_read: false
     storage: file_storage/rh
 exporters:
-  debug: {verbosity: basic}
+  debug: {verbosity: "${env:RH_VERBOSITY}"}
 service:
   extensions: [file_storage/rh]
   pipelines:

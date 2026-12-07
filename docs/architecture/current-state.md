@@ -70,6 +70,6 @@ colima, up, down, reset, status, bindplane, bindplane-dt, live-drop-debug, live-
 3. Mixed-case: the "before" baseline is a second Elastic destination; no S3/archive path exists. `architecture.md` mentions an optional MinIO profile that was never built.
 4. `.gitignore` is minimal (3 lines), no `.env.example`.
 
-## 4. Git / GitLab
+## 4. Git / GitHub
 - `~/admiral-demo` and `~/bindplane-demo-lab` are not git repos. `git` is `/usr/bin/git`; `glab` not installed; global git identity not checked. No remote known.
-- To publish we need: GitLab host and group/project path (URL), auth method (SSH key or personal access token with `write_repository`; for CI also a runner), default branch name, and visibility. Nothing is known yet.
+- To publish we need: GitHub owner/repo path (URL), auth method (SSH key, `gh auth login`, or a personal access token with `repo` scope; CI runs on GitHub Actions hosted runners), default branch name, and visibility. Nothing is known yet.

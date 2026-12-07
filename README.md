@@ -47,10 +47,9 @@ make setup                 # creates .env with random local passwords (mode 600)
 $EDITOR .env               # set BINDPLANE_OPAMP_ENDPOINT and BINDPLANE_SECRET_KEY (and optionally DT_*)
 make doctor                # all FAIL lines must be gone
 make gen-build             # build the generator image once (compose uses pull_policy never)
-make up                    # core stack (network, Elasticsearch, Kibana, gateway, generators as defined in compose)
+make up                    # core stack: network, Elasticsearch, Kibana, gateway AND the four generators (they already send; no separate gen-up)
 make elastic-apply         # Bindplane destination bdl-dest-elasticsearch
 make pipeline-apply        # Bindplane config bdl-gateway + rollout
-make gen-up                # start generators
 make pipeline-measure SECS=60
 ```
 
@@ -98,7 +97,7 @@ TESTED = run on this lab with evidence in `docs/demos/*.md`. AUTHORED, NOT TESTE
 | Dynatrace destination (`dynatrace_otlp`) | AUTHORED, NOT TESTED | Needs `DT_ENV_ID`, `DT_API_TOKEN`; ingestion was shown in the older admiral demo only |
 | S3 write (agent `awss3` exporter to SeaweedFS) | TESTED | 3 objects, valid OTLP JSON |
 | Bindplane destination `bdl-dest-s3` | AUTHORED, NOT TESTED in Bindplane | Alias makes path and virtual-host style work |
-| Native rehydration receiver against SeaweedFS (standalone) | TESTED | `AWS_ENDPOINT_URL_S3` plus alias `<bucket>.s3`, original timestamps kept, checkpoint prevents duplicates |
+| Native rehydration receiver against SeaweedFS (standalone) | TESTED | `AWS_ENDPOINT_URL_S3` plus alias `<bucket>.s3`, original timestamps kept, checkpoint prevents duplicates (`make rehydrate-standalone` is checkpointed; `FORCE=1` replays on purpose) |
 | Managed rehydration (`bdl-rehydrate`, `rehydrator` via OpAMP) | AUTHORED, NOT TESTED | Needs OpAMP key |
 | Rehydration source custom endpoint parameter | UNSUPPORTED | Only the SDK env var workaround, see limitations |
 | `aws_s3_event_v2` source with SeaweedFS | UNSUPPORTED | Needs SQS |

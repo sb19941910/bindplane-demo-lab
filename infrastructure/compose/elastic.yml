@@ -20,7 +20,7 @@ services:
       xpack.security.http.ssl.enabled: "false"
       xpack.license.self_generated.type: basic
       ES_JAVA_OPTS: -Xms${ES_HEAP:-2g} -Xmx${ES_HEAP:-2g}
-    volumes: ["bdl_elasticsearch-data:/usr/share/elasticsearch/data"]
+    volumes: ["elasticsearch-data:/usr/share/elasticsearch/data"]
     ports: ["127.0.0.1:9200:9200"]
     mem_limit: 3g
     ulimits: {memlock: {soft: -1, hard: -1}}
@@ -64,6 +64,7 @@ services:
     environment: {ELASTIC_PASSWORD: "${ELASTIC_PASSWORD}"}
     mem_limit: 64m
 volumes:
-  bdl_elasticsearch-data: {name: bdl_elasticsearch-data, labels: {lab: bindplane-demo-lab}}  # same as core.yml
+  # key + no labels must match the existing volume (see core.yml comment); never add labels here
+  elasticsearch-data: {name: bdl_elasticsearch-data}
 networks:
   bdl-net: {name: bdl-net, external: true}

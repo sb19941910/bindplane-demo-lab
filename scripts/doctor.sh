@@ -43,7 +43,8 @@ if docker info >/dev/null 2>&1; then
 fi
 [ -f infrastructure/compose/core.yml ] && ok "core.yml present" || { fail "core.yml missing"; rc=1; }
 if docker info >/dev/null 2>&1 && [ -f infrastructure/compose/core.yml ]; then
-  scripts/compose.sh config -q >/dev/null 2>&1 && ok "compose config valid" || { fail "compose config invalid"; rc=1; }
+  cerr=$(scripts/compose.sh config -q 2>&1 >/dev/null); if [ -z "$cerr" ] || scripts/compose.sh config -q >/dev/null 2>&1; then ok "compose config valid"; else
+    fail "compose config invalid: $(echo "$cerr" | grep -v '^time=' | head -1 | cut -c1-200) (placeholder or incomplete .env? run: make env)"; rc=1; fi
 fi
 echo; [ $rc -eq 0 ] && ok "doctor: all required checks passed" || fail "doctor: failures above"
 exit $rc

@@ -12,7 +12,7 @@ endef
 .PHONY: elastic-up elastic-down elastic-verify elastic-apply splunk-up splunk-down splunk-verify splunk-apply dt-apply dt-verify dt-down dest-render
 elastic-up:
 	$(dest_guard)
-	$(DEST_DC) -f infrastructure/compose/elastic.yml up -d --wait elasticsearch kibana
+	$(DEST_DC) -f infrastructure/compose/elastic.yml up -d --no-recreate --wait elasticsearch kibana
 	$(DEST_DC) -f infrastructure/compose/elastic.yml run --rm kibana-setup
 elastic-down:
 	$(DEST_DC) -f infrastructure/compose/elastic.yml rm -sf kibana-setup kibana elastic-setup elasticsearch   # volumes kept; `make reset` wipes. Never `down --remove-orphans`: shared project bdl
