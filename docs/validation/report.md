@@ -137,3 +137,42 @@ Full re-run: `tests/run-all.sh` **PASS 139, FAIL 1, WARN 2, NOT-TESTED 19** (bef
 | D9 `.env` | FIXED | `scripts/gen-env.sh` appended `SAMPLE_DROP_RATIO`, mode 600, doctor no longer warns |
 | D10 verify window | NOT-FIXED | not in scope of this round |
 | GitLab wording | FIXED | docs/architecture/*.md, gap-analysis.md, enablement-engineer.md now say GitHub / `.github/workflows/ci.yml` |
+
+## Pass 2 (live): real Bindplane SaaS, managed collectors
+
+Run 2026-12-08 against the shared Bindplane project (only `bdl-*` resources touched), collector image 1.113.1 (`observiq/bindplane-agent:1.114.1` also publishes an arm64 manifest, checked with `docker manifest inspect`; not adopted). OpAMP key and Dynatrace values were present (presence only checked, never printed). Dynatrace verified by DQL through the Dynatrace MCP tool (token lacks `logs.read`). Foreign collectors in the project are not listed. New test area: `tests/09-live.sh` (read-only, skips without key/gateway).
+
+Before pass 2: 18 NOT-TESTED. After: 15 retired to PASS, 2 stay NOT-TESTED (progressive rollout, Dynatrace live check not automated in `tests/`), 1 PARTIAL (managed rehydration, duplicates on restart).
+
+| Item | Result | Evidence |
+|---|---|---|
+| `make doctor` with real OpAMP vars | PASS | "all required checks passed" |
+| Apply destinations elasticsearch/splunk/dynatrace/s3 | PASS | `bdl-dest-dynatrace:1 created`, `bdl-dest-s3:1 created`, others unchanged; no server-side validation errors |
+| `pipeline-apply`, `fleet-apply` (5 configs + `bdl-dest-fleet-otlp`), `rehydrate-apply` | PASS | all "created/configured", rollouts Stable |
+| Gateway registers, config via label, rollout | PASS | `bindplane get agents`: bdl-gateway Connected, config `bdl-gateway:N`, labels `configuration=bdl-gateway,lab=bindplane-demo-lab,...`; rollout Stable |
+| Data in Elasticsearch via managed gateway | PASS | `make elastic-verify` PASS (5106 then 68652 docs/h); attributes `bdl.pipeline=bdl-gateway`, `demo.mock=true` |
+| Data in Splunk via managed gateway | PASS | `make splunk-verify` count 2892 to 64890 (security/network sources only, by design) |
+| Dynatrace logs / metrics / spans | PASS | DQL: logs `bdl.pipeline=="bdl-gateway"` 1732 in 15 min; timeseries `http.server.request.count` by service.name; spans `GET /` frontend 308 in 2 min only after fix D12 |
+| S3 archive via gateway to bdl-dest-s3 | PASS | `make s3-inspect`: ~27k objects on 08.12., valid OTLP JSON (logs, metrics, traces) |
+| Real `pipeline-measure` on managed gateway | PASS | defaults (noise filter + 50% sampling): in 3268 logs, out 1040 docs, 68.2% reduction; reduce-off: 3276 in, 3273 out, 0.1%; drop DEBUG only: 3261 in, 2834 out, 13.1%. Bytes figure is an estimate (docs x avg size); store delta is compressed |
+| Destination failure: stop Splunk | PASS | gateway logged "Exporting failed. Will retry" for splunk_hec; Elasticsearch kept ingesting; after start, Splunk count rose 24102 to 30016, retries stopped |
+| `fleet-up N=5`, status, labels | PASS | 5 collectors Connected with `configuration=bdl-fleet-<group>` labels, ~58 MiB each |
+| `fleet-rollout` production v2 | PASS | `bdl-fleet-production:2` Stable, collector on :2 |
+| `fleet-scale COLLECTORS=10` | PASS | 10 connected, 54-61 MiB each of 256 MiB |
+| `fleet-failure` / `fleet-recover` | PASS | stopped collector shown Disconnected (heartbeat lag ~45 s to 2 min), after recover 0 disconnected, same identity |
+| `fleet-break` / `fleet-heal` | PASS | rollout `bdl-fleet-development:2` Error (1 error, 1 waiting), failing collector reports "invalid configuration" and keeps old config; heal -> `:3` Stable 2/2 |
+| `fleet-rollback` | PASS | production v3 created from base YAML, Stable (CLI re-apply, not the UI action) |
+| `fleet-down` + `fleet-prune CONFIRM=yes` | PASS | 0 `bdl-fleet` collectors left in Bindplane afterwards |
+| Managed rehydration `bdl-rehydrate` to Splunk | PASS with caveat | needed fix D13; window 08:16-08:18 UTC: 9831 events with `rehydrated=true`, original `_time` kept (08:16 to 08:18), `ending_time` includes the end minute |
+| Rehydration checkpoint | PARTIAL | after container re-create only the last partition (08:18 minute, about 3270 events) was replayed again: 13105 total. Earlier minutes not replayed. At-least-once, duplicates at the boundary |
+| Duplicates vs live delivery | PASS (expected) | replay into the same Splunk index doubles events already delivered live (distinct `_raw` 4439 of 10352 in window): use a separate index for demos |
+| Scenario `financial-services` live | PASS | `scenario-pipeline-apply` (`bdl-gateway:12`), `scenario-up`; scenario-tagged docs: Elasticsearch 4172, Dynatrace 1174, Splunk 2321 in 5 min; restored `SCENARIO=base` |
+| Progressive rollout | NOT-TESTED | UI only |
+| Dynatrace check in `tests/` | NOT-TESTED | DQL via MCP, not scriptable with this token |
+
+Defects found and fixed in pass 2:
+- D10 `bdl-dest-dynatrace` only sent Logs, Metrics; added Traces (destination + `bdlpipe/core.py` routes). Spans reached Dynatrace only after this.
+- D11 `make pipeline-live-*` read `BDL_DESTINATIONS` from the process environment only (make does not load `.env`), so every live toggle silently rebuilt `bdl-gateway` with Elasticsearch only and dropped Splunk/Dynatrace/S3 (archive gap 08:0x to 08:11). `pipeline.py` now falls back to `.env`; `.env` has `BDL_DESTINATIONS=elasticsearch,splunk,dynatrace,s3` (non-secret).
+- D12 `bdl-rehydrate` source `storage_directory: /storage/rehydrate` does not exist in the container; collector rejected config. Now `/storage` (the mounted volume).
+- D13 `make rehydrate-apply` does not start a rollout; run `bindplane rollout start bdl-rehydrate` (or `demo-rehydrate` after a first rollout).
+- Observed: another process (probably a parallel test/README run) switched SCENARIO to enterprise-it and started fleet containers while I measured; counters reset once (invalid measurement discarded and repeated). Parallel sessions on the same `.env` are not safe.

@@ -42,9 +42,20 @@ def save_state(s):
         json.dump(s, f)
 
 
+def env_file_value(key):
+    """Read one non-secret key from .env (make does not export it; live targets would otherwise fall back to elasticsearch only)."""
+    try:
+        for line in open(os.path.join(os.path.dirname(__file__), "..", "..", ".env")):
+            if line.startswith(key + "="):
+                return line.split("=", 1)[1].strip()
+    except OSError:
+        pass
+    return None
+
+
 def opts_from(args):
     o = {}
-    d = args.destinations or os.environ.get("BDL_DESTINATIONS")
+    d = args.destinations or os.environ.get("BDL_DESTINATIONS") or env_file_value("BDL_DESTINATIONS")
     if d:
         o["destinations"] = [x for x in d.split(",") if x]
     if os.environ.get("SAMPLE_DROP_RATIO"):

@@ -41,3 +41,6 @@ Destination files in `configurations/destinations/` contain `${VAR}` placeholder
 - HEC ingest: direct HEC event to `bdl_test` returned `Success`; REST search `index=bdl_test | stats count` returned 1 (`make splunk-verify ARGS=--send-test`). Via Bindplane collector: NOT-TESTED (gateway not yet available).
 - Pitfall found: bind-mounting anything (even `:ro`) under `/opt/splunk` makes the image's ansible `chown -R` fail after a 60-retry loop (about 7.5 min), then restart. Index is therefore created via REST.
 - Verdict: usable for demos on Rosetta. Fallback if it degrades under load: send to Splunk Cloud trial/remote instance via the same `bdl-dest-splunk` (change hostname/port/TLS), or drop the Splunk leg (profile is optional).
+
+## Pass 2 (live, 2026-12-08)
+TESTED through the managed `bdl-gateway`: Elasticsearch (docs with `bdl.pipeline`), Splunk (syslog/HTTP sources, retry and recovery when Splunk is stopped), Dynatrace logs/metrics/spans (DQL; Traces route added), S3 archive. See `docs/validation/report.md`.

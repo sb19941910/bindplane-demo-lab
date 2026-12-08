@@ -43,3 +43,14 @@ Tags: NOT-TESTED (could not run here), DEFECT (broken or misleading as shipped, 
 - Persistence test restarts a single container (`compose restart`). It proves data survives a process restart on the named volume, not a container re-creation (`rm`/`up`), which was excluded on purpose.
 - `high-volume` profile produced roughly 1,800 app log events per second per generator in this run (base EPS 10); keep it away from a shared laptop session without a sink.
 - yamllint and actionlint are not installed on the host. yamllint was run from a scratch venv (clean). actionlint was not available; the workflow was only parse-checked.
+
+## Pass 2 (live) additions
+- Progressive rollouts: UI only, NOT-TESTED. Fleet rollback via CLI is a re-apply of known-good YAML, not the UI action.
+- Rehydration is at-least-once: after a restart the last partition may replay (about 3270 events seen). Replaying into an index that already holds the live data duplicates it. Use a separate index.
+- Rehydration `ending_time` includes the end minute partition.
+- Splunk receives only syslog/HTTP sourced events (security, network) by design; app/infra logs go to Elasticsearch, Dynatrace and S3.
+- The archive is many tiny objects (about 350 bytes each, one per OTLP request); S3 object count grows fast (about 27k in the first day).
+- Dynatrace token has no `logs.read`: `make dt-verify` cannot be used; verify through DQL (MCP or dtctl). Spans carry no `service.namespace` or `bdl.*` attributes in Grail; match on `span.name`/`service.name`, which the shared tenant also contains from other demos.
+- Elasticsearch `@timestamp` of gateway documents is stored as a string epoch (observed `"1796715884759.94942"`); works for ILM/ranges but check mapping if Kibana time filters misbehave.
+- Collector detection of a stopped container takes up to about 2 min; rollout and failure states lag the UI.
+- Parallel runs of tests/scenario switches on the same `.env` interfere (see report, pass 2).

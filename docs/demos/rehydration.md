@@ -14,9 +14,9 @@ Fallback if this ever breaks: a real AWS S3 bucket (request variables via `docs/
 | Piece | Path | Status |
 |---|---|---|
 | SeaweedFS `s3` + bucket job | `infrastructure/compose/storage.yml` (profile `storage`) | TESTED |
-| Archive destination `bdl-dest-s3` (type `aws_s3`) | `configurations/archiving/bdl-dest-s3.yaml` | authored, NOT-TESTED in Bindplane |
-| Config `bdl-rehydrate` (`aws_s3_rehydration_v2`) | `configurations/rehydration/bdl-rehydrate.yaml` | authored, NOT-TESTED in Bindplane |
-| `rehydrator` collector (profile `rehydrate`) | `storage.yml` | authored, NOT-TESTED (needs OpAMP key) |
+| Archive destination `bdl-dest-s3` (type `aws_s3`) | `configurations/archiving/bdl-dest-s3.yaml` | TESTED live (gateway wrote valid OTLP JSON via it) |
+| Config `bdl-rehydrate` (`aws_s3_rehydration_v2`) | `configurations/rehydration/bdl-rehydrate.yaml` | TESTED live after fix (storage_directory `/storage`); run `bindplane rollout start bdl-rehydrate` after `rehydrate-apply` |
+| `rehydrator` collector (profile `rehydrate`) | `storage.yml` | TESTED live (Connected, config bdl-rehydrate attached) |
 | Standalone native receiver run (checkpointed, self-terminating) | `make rehydrate-standalone` (`infrastructure/storage/rehydrate-standalone.sh`, config `spike/read-ckpt.yaml`) | TESTED |
 | Standalone archive writer (same prefix/layout as `bdl-dest-s3`, no OpAMP) | `make archive-standalone` | TESTED |
 | Spike configs | `infrastructure/storage/spike/` | TESTED |
@@ -58,7 +58,7 @@ Story: a SOC analyst learns of a suspicious login pattern from last night. Raw s
 6. Reprocess: the `mark-rehydrated` processor adds `rehydrated=true` and `rehydrate.window`; add masking/enrichment/parsing processors to `bdl-rehydrate` as needed (e.g. the Dynatrace enrichment type).
 7. Route to Splunk (`index=bdl_test`) or Dynatrace (logs). Verify: Splunk `index=bdl_test rehydrated=true | stats count`, Dynatrace `fetch logs | filter rehydrated == true | summarize count()`, or Elastic via `make elastic-verify`. Timestamps must equal the original event time.
 8. Re-run step 5 with the same window: with checkpointing nothing is re-sent (standalone: `FORCE=1` replays on purpose). For the managed path, to replay again stop `rehydrator`, remove volume `bdl_rehydrator-data` (or change `storage_directory`).
-Steps 1, 5 (managed), 6-7 are NOT-TESTED until BINDPLANE_OPAMP_ENDPOINT/BINDPLANE_SECRET_KEY exist.
+Steps 1, 5 (managed), 6-7 TESTED live 2026-12-08 (window 08:16-08:18 UTC to Splunk: 9831 events, original timestamps kept). Caveat: after re-creating the rehydrator the last partition (08:18) replayed (13105 total), earlier minutes did not; end minute is inclusive; replay into the live index duplicates events.
 
 ## Compatibility and limitations
 - Only OTLP JSON (plain or gzip) objects can be rehydrated: keep the destination marshaler `otlp_json`; `otlp_proto`, `body`, `sumo_ic` are not rehydratable (docs, NOT-TESTED).

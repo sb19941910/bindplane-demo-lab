@@ -8,7 +8,7 @@ metadata:
 spec:
   type: dynatrace_otlp
   parameters:
-    - {name: telemetry_types, value: [Logs, Metrics]}
+    - {name: telemetry_types, value: [Logs, Metrics, Traces]}
     - {name: deployment_type, value: SaaS}
     - {name: your_environment_id, value: "${DT_ENV_ID}"}
     - {name: dynatrace_api_token, value: "${DT_API_TOKEN}", sensitive: true}

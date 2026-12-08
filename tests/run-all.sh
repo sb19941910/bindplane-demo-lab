@@ -5,7 +5,7 @@
 cd "$(dirname "$0")/.." || exit 2
 export BDL_TEST_RESULTS="${BDL_TEST_RESULTS:-$PWD/.build/test-results.tsv}"; : > "$BDL_TEST_RESULTS"
 export PATH="$HOME/.local/bin:$PATH" DOCKER_CONTEXT=colima-bdl-lab
-areas=("$@"); [ ${#areas[@]} -eq 0 ] && areas=(01 02 03 04 05 06 07 08)
+areas=("$@"); [ ${#areas[@]} -eq 0 ] && areas=(01 02 03 04 05 06 07 08 09)
 rc=0
 for a in "${areas[@]}"; do
   f=$(ls tests/$a-*.sh 2>/dev/null | head -1); [ -n "$f" ] || { echo "no test $a"; rc=2; continue; }

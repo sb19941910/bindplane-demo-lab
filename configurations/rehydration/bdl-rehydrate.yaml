@@ -24,7 +24,7 @@ spec:
         - {name: ending_time, value: "${RH_END}"}
         - {name: delete_on_read, value: false}
         - {name: storage_enable, value: true}
-        - {name: storage_directory, value: /storage/rehydrate}
+        - {name: storage_directory, value: /storage}
         - {name: poll_size, value: 1000}
         - {name: batch_size, value: 100}
       processors:

@@ -34,3 +34,6 @@ Status tags: TESTED = verified offline (`make scenario-check S=all`), NOT-TESTED
 
 ## Evidence
 `make scenario-check S=all` result: PASS for all six scenarios (compose config valid, pipeline builds with overlay, README sections present). Live behaviour (collectors, destinations, rollouts) is NOT-TESTED; generator sources are limited to app, infra, security, network (no OPC UA/Modbus, Windows, Entra, EDR: UNSUPPORTED).
+
+## Pass 2 (live)
+`financial-services` TESTED live 2026-12-08: `scenario-pipeline-apply`, `scenario-up`, data in Elasticsearch, Splunk and Dynatrace tagged `bdl.scenario=financial-services`. The other scenarios remain tested offline only.

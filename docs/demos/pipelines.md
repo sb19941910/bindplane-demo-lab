@@ -65,3 +65,6 @@ Evidence (TESTED, stand-in collector, see limits): 60 s window, profile `normal`
 - `bindplane apply` and `rollout start` succeeded server-side for `bdl-gateway` (versions 1-3, no agents attached, rollout status Stable).
 - Metrics reach no Elasticsearch index (legacy `elasticsearch` type carries logs/traces; `elasticsearch_otlp` needs an APM server). Metrics are for S3 and Dynatrace.
 - Parse statements for the `http` source and TCP/UDP field names after `parse_to: attributes` follow the admiral-demo behaviour; verify on first gateway run.
+
+## Pass 2 (live, 2026-12-08)
+Measured on the managed gateway (60 s windows): default noise filter + 50% sampling 68.2% logs reduction (3268 in, 1040 out), reduction off 0.1%, DEBUG drop only 13.1%. Live toggles required fix D11 (they dropped non-Elasticsearch destinations). TESTED.

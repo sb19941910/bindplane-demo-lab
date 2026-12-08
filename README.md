@@ -83,7 +83,7 @@ Start small and add pieces. Each step is safe to repeat.
 | D. SIEM | `make up PROFILES="splunk"` then `make splunk-apply` | Splunk Enterprise (emulated amd64, optional) | +4 GB |
 | E. Dynatrace | `make dt-apply` | Dynatrace destination (needs `DT_*`) | none |
 | F. Route to all | `make pipeline-apply DESTS=elasticsearch,splunk,s3,dynatrace` | One pipeline fanning out to every destination you enabled | |
-| G. Fleet | `make fleet-apply && make fleet-up N=5` | 5 fleet collectors, one per group (`N=10` for the expansion demo) | +1.3 GB |
+| G. Fleet | `make fleet-apply && make fleet-up N=5` | 5 fleet collectors, one per group (`N=10` for the expansion demo) | +0.3 GB for 5, +0.6 GB for 10 (measured about 58 MiB each) |
 
 Only enable what you will show. Do not run Splunk together with the full fleet on a 32 GB Mac.
 
@@ -163,29 +163,29 @@ Rules: always go through `make` (it sets the Docker context `colima-bdl-lab`, th
 
 ## Capability status
 
-TESTED = run on this lab with evidence in `docs/demos/*.md`. AUTHORED, NOT TESTED = files exist and parse, but were never run end to end (mostly because no Bindplane OpAMP key was configured yet). UNSUPPORTED = not available in the product or CLI.
+TESTED = run on this lab with evidence in `docs/demos/*.md`. AUTHORED, NOT TESTED = files exist and parse, but were never run end to end (pass 2 retired most of these against the real Bindplane SaaS). UNSUPPORTED = not available in the product or CLI.
 
 | Capability | Status | Notes |
 |---|---|---|
 | Colima profile `bdl-lab`, network `bdl-net`, doctor, lock | TESTED | `scripts/` |
 | Elasticsearch + Kibana stack, ILM, data views | TESTED | `docs/demos/multi-destination.md` |
 | `bindplane apply` of `bdl-dest-elasticsearch`, `bdl-gateway` (versions, rollout status Stable, no agents attached) | TESTED | Server accepted the resources |
-| Generators and fault profiles, measurement | TESTED | Reduction 51.0 percent measured with a stand-in collector (same agent image, standalone, same OTTL), not the managed gateway |
-| Managed gateway and fleet connected through OpAMP | AUTHORED, NOT TESTED | Needs `BINDPLANE_OPAMP_ENDPOINT` and `BINDPLANE_SECRET_KEY` |
-| Fleet configs, labels, standard rollouts (`make fleet-*`) | AUTHORED, NOT TESTED | Compose config and guards TESTED offline; CLI help verified |
-| Splunk Enterprise HEC on Rosetta | TESTED (direct HEC ingest and search); via Bindplane collector NOT TESTED | Vendor-unsupported emulation |
-| Dynatrace destination (`dynatrace_otlp`) | AUTHORED, NOT TESTED | Needs `DT_ENV_ID`, `DT_API_TOKEN`; ingestion was shown in the older admiral demo only |
+| Generators and fault profiles, measurement | TESTED | Live on the managed gateway: noise filter + 50% sampling 68.2 percent logs reduction, none 0.1, DEBUG drop only 13.1 (`docs/validation/report.md`, Pass 2) |
+| Managed gateway and fleet connected through OpAMP | TESTED | Gateway and 10 fleet collectors registered against Bindplane Cloud, config by label, rollouts Stable |
+| Fleet configs, labels, standard rollouts (`make fleet-*`) | TESTED | rollout, scale 10, failure/recover, break/heal, rollback (CLI re-apply), prune. Progressive rollout NOT TESTED (UI only) |
+| Splunk Enterprise HEC on Rosetta | TESTED (HEC and via managed gateway; syslog/HTTP sources only) | Vendor-unsupported emulation |
+| Dynatrace destination (`dynatrace_otlp`) | TESTED | logs, metrics, spans verified by DQL (Traces added in pass 2) |
 | S3 write (agent `awss3` exporter to SeaweedFS) | TESTED | 3 objects, valid OTLP JSON |
-| Bindplane destination `bdl-dest-s3` | AUTHORED, NOT TESTED in Bindplane | Alias makes path and virtual-host style work |
+| Bindplane destination `bdl-dest-s3` | TESTED | gateway wrote valid OTLP JSON objects through it |
 | Native rehydration receiver against SeaweedFS (standalone) | TESTED | `AWS_ENDPOINT_URL_S3` plus alias `<bucket>.s3`, original timestamps kept, checkpoint prevents duplicates (`make rehydrate-standalone` is checkpointed; `FORCE=1` replays on purpose) |
-| Managed rehydration (`bdl-rehydrate`, `rehydrator` via OpAMP) | AUTHORED, NOT TESTED | Needs OpAMP key |
+| Managed rehydration (`bdl-rehydrate`, `rehydrator` via OpAMP) | TESTED with caveats | into Splunk, original timestamps kept; last partition replays after restart (duplicates); `rehydrate-apply` needs a manual rollout |
 | Rehydration source custom endpoint parameter | UNSUPPORTED | Only the SDK env var workaround, see limitations |
 | `aws_s3_event_v2` source with SeaweedFS | UNSUPPORTED | Needs SQS |
 | Rehydration of `otlp_proto`, `body`, `sumo_ic` objects | UNSUPPORTED (docs) | Only OTLP JSON |
 | Progressive rollouts via CLI | UNSUPPORTED | UI only, Enterprise |
 | Rollback via CLI | UNSUPPORTED | UI "Roll forward to this version"; `make fleet-rollback` re-applies known-good YAML as a new version (NOT TESTED) |
 | `bindplane get configurations X --history` | UNSUPPORTED | Use `get rollouts <cfg> --history` or the UI |
-| Customer scenarios (offline: structure, compose config, pipeline build) | TESTED per scenario README (`make scenario-check`) | Live runs through Bindplane NOT TESTED |
+| Customer scenarios | TESTED offline per scenario README; `financial-services` also TESTED live (Elasticsearch, Splunk, Dynatrace); other scenarios live NOT TESTED |
 
 ## Resource notes
 

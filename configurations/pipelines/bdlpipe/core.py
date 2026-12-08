@@ -40,7 +40,7 @@ DEST_TELEMETRY = {
     "elasticsearch": ["logs"],
     "s3": ["logs", "metrics", "traces"],
     "splunk": ["logs", "metrics"],
-    "dynatrace": ["logs", "metrics"],
+    "dynatrace": ["logs", "metrics", "traces"],
 }
 # Which sources may feed which destination (None = all). Conditional routing baseline.
 DEST_SOURCES = {
