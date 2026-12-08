@@ -6,6 +6,11 @@ Always start with `make doctor` and `make status`. Logs: `make logs S=<service>`
 Cause: all compose modules declare `bdl-net` as external. Two modules started in parallel, or a reset removed it, and Compose failed on the missing network.
 Fix: `make ensure-network` (idempotent) or `make up-core`. `scripts/compose.sh` also creates it before up, run, create, start and restart. Use make targets, not raw `docker compose`.
 
+## Another session or terminal changed the lab under me (shared state)
+Symptom: `SCENARIO` in `.env` is not what you set, fleet or scenario containers you did not start are running, a measurement suddenly looks wrong (for example an invalid reduction number), or a scenario you started is gone.
+Cause: two sessions (for example two Claude Code runs, or a test run and a README or demo rehearsal) share one `.env`, one Colima profile, one compose project `bdl` and one Bindplane config `bdl-gateway`. The compose lock only serializes single compose commands. It does not stop one session from switching the scenario or tearing down another session's containers. This happened during live validation: a scenario switch and a `scenario-down` from a parallel session invalidated one run.
+Fix: work with one session at a time. Before you start: `make scenario-status` and `make ps`. If something is running that you did not start, stop and find out who owns it. Repeat any measurement that overlapped with another session. A second clone does not isolate the lab, because it uses the same VM, project and Bindplane resources.
+
 ## Concurrent compose runs fail or race (concurrent compose)
 Symptom: duplicate network create errors, two builds of the generator image, orphan removal warnings when two agents or terminals start things at once.
 Cause: parallel `docker compose up` in one project.

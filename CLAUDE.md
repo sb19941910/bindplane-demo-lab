@@ -12,6 +12,7 @@ A local Bindplane demo lab (Colima profile `bdl-lab`, compose project `bdl`, net
 4. Use `make` targets only. Do not call `docker compose` directly for up/down/run (use `scripts/compose.sh` via make; it takes a lock and ensures `bdl-net`).
 5. Do not claim success without evidence (command and output). Tag every capability TESTED, AUTHORED NOT TESTED or UNSUPPORTED. Do not invent Bindplane features; check `bindplane get source-types|processor-types|destination-types -o yaml` and docs.bindplane.com.
 6. Ask before destructive actions (`make reset`, volume removal, deleting Bindplane resources, stopping a VM).
+7. One session at a time. The lab has shared state that the compose lock does not protect: `SCENARIO` in `.env`, the Bindplane config `bdl-gateway` (a new version replaces the old one), the fleet and the running generators. Before you change anything run `make scenario-status` and `make ps`. If containers or `SCENARIO` are not what you left, someone else is working: stop and ask. Never run `scenario-down` or `scenario-use` over a scenario you did not start. A second clone does not help, it uses the same Colima profile, project `bdl` and Bindplane resources.
 
 ## Conventions
 - Names: Bindplane `bdl-gateway`, `bdl-fleet-<group>`, `bdl-dest-<type>`, `bdl-rehydrate`. Compose volumes `bdl_<service>-data`. No `container_name:`. Services reached by DNS: `elasticsearch`, `kibana`, `splunk`, `s3`, `gateway`.
