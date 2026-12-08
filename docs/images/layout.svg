@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" width="1200" height="560" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
+  <title>Bindplane Demo Lab repository layout</title>
+  <rect width="1200" height="560" fill="#FFFFFF"/>
+  <text x="40" y="38" font-size="18" font-weight="700" fill="#0F172A">Repository layout</text>
+  <text x="40" y="58" font-size="12.5" fill="#475569">Everything is driven through make. Each folder has one clear job.</text>
+  <g font-size="12" fill="#475569">
+    <!-- row 1 -->
+    <rect x="40" y="80" width="270" height="200" rx="12" fill="#ECFDF5" stroke="#10B981" stroke-width="1.5"/>
+    <text x="58" y="106" font-size="15" font-weight="700" fill="#0F172A">infrastructure/</text>
+    <text x="58" y="130">compose/     one module per concern</text><text x="58" y="148">colima/      VM profile bdl-lab</text><text x="58" y="166">generators/  telemetry sources</text><text x="58" y="184">collectors/  fleet of 20 services</text><text x="58" y="202">destinations/ elastic · splunk setup</text><text x="58" y="220">storage/     SeaweedFS · S3 tools</text>
+    <text x="58" y="258" fill="#047857" font-weight="600">What runs</text>
+    <rect x="330" y="80" width="270" height="200" rx="12" fill="#EEF2FF" stroke="#6366F1" stroke-width="1.5"/>
+    <text x="348" y="106" font-size="15" font-weight="700" fill="#0F172A">configurations/</text>
+    <text x="348" y="130">pipelines/    bdl-gateway builder</text><text x="348" y="148">fleet/        5 group configs</text><text x="348" y="166">destinations/ Elastic · Splunk · DT</text><text x="348" y="184">archiving/    S3 destination</text><text x="348" y="202">rehydration/  S3 source config</text>
+    <text x="348" y="258" fill="#4338CA" font-weight="600">What Bindplane manages (bdl- prefix)</text>
+    <rect x="620" y="80" width="270" height="200" rx="12" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5"/>
+    <text x="638" y="106" font-size="15" font-weight="700" fill="#0F172A">scenarios/</text>
+    <text x="638" y="130">base/  (neutral default)</text><text x="638" y="148">manufacturing/</text><text x="638" y="166">retail/</text><text x="638" y="184">financial-services/</text><text x="638" y="202">enterprise-it/</text><text x="638" y="220">admiral-siem/  (reference)</text>
+    <text x="638" y="258" fill="#B45309" font-weight="600">Customer overlays, no forking</text>
+    <rect x="910" y="80" width="250" height="200" rx="12" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.5"/>
+    <text x="928" y="106" font-size="15" font-weight="700" fill="#0F172A">make/  Makefile  scripts/</text>
+    <text x="928" y="130">make up · down · status</text><text x="928" y="148">make fleet-* · demo-fleet</text><text x="928" y="166">make pipeline-* · gen-*</text><text x="928" y="184">make demo-archive · -rehydrate</text><text x="928" y="202">make scenario-use S=...</text>
+    <text x="928" y="258" fill="#6D28D9" font-weight="600">One command interface</text>
+    <!-- row 2 -->
+    <rect x="40" y="300" width="270" height="170" rx="12" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.5"/>
+    <text x="58" y="326" font-size="15" font-weight="700" fill="#0F172A">claude/  .claude/</text>
+    <text x="58" y="350">prompts/01..10  customer demos</text><text x="58" y="368">templates/      scenario · script</text><text x="58" y="386">commands/       /bdl-01 .. /bdl-10</text><text x="58" y="404">CLAUDE.md       repo rules</text>
+    <text x="58" y="450" fill="#334155" font-weight="600">Customize with Claude Code</text>
+    <rect x="330" y="300" width="270" height="170" rx="12" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.5"/>
+    <text x="348" y="326" font-size="15" font-weight="700" fill="#0F172A">docs/</text>
+    <text x="348" y="350">demos/   run-of-show per demo</text><text x="348" y="368">architecture/  contract · state</text><text x="348" y="386">customization/ onboarding</text><text x="348" y="404">troubleshooting/ validation/</text>
+    <text x="348" y="450" fill="#334155" font-weight="600">Read before you present</text>
+    <rect x="620" y="300" width="270" height="170" rx="12" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.5"/>
+    <text x="638" y="326" font-size="15" font-weight="700" fill="#0F172A">tests/  claude/ci/</text>
+    <text x="638" y="350">tests/run-all.sh  live checks</text><text x="638" y="368">claude/ci/run-all.sh  offline CI</text><text x="638" y="386">.github/workflows/ci.yml</text>
+    <text x="638" y="450" fill="#334155" font-weight="600">Prove it works</text>
+    <rect x="910" y="300" width="250" height="170" rx="12" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5"/>
+    <text x="928" y="326" font-size="15" font-weight="700" fill="#0F172A">Local only, never in Git</text>
+    <text x="928" y="350">.env          secrets, mode 600</text><text x="928" y="368">.build/       generated configs</text><text x="928" y="386">.env.example  placeholders only</text>
+    <text x="928" y="450" fill="#B91C1C" font-weight="600">Secret scan guards every push</text>
+  </g>
+  <text x="40" y="508" font-size="12.5" fill="#475569">Rule of thumb: change a scenario, not the base. Every Bindplane resource the lab creates starts with</text>
+  <text x="40" y="528" font-size="12.5" fill="#475569"><tspan font-weight="700" fill="#0F172A">bdl-</tspan> and carries the label <tspan font-weight="700" fill="#0F172A">lab=bindplane-demo-lab</tspan>, because the Bindplane project is shared with other SEs.</text>
+</svg>

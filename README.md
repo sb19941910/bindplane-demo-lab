@@ -11,24 +11,13 @@ A local, reproducible lab for demonstrating Bindplane (OpenTelemetry pipeline an
 
 ## Architecture
 
-Two planes. They are separate on purpose.
+<p align="center"><img src="docs/images/architecture.svg" alt="Architecture: Bindplane Cloud management plane above a local data plane with generators, gateway and fleet collectors, and Elasticsearch, Splunk, Dynatrace and S3 destinations" width="100%"></p>
 
-```
-MANAGEMENT PLANE (SaaS)                      Carries configuration and collector status only.
-  Bindplane Cloud  <---- OpAMP (outbound from collectors) ----  every collector
-  (configs, destinations, rollouts, history)        No telemetry data flows through Bindplane Cloud.
+Two planes, separate on purpose:
 
-DATA PLANE (local, Colima profile bdl-lab, network bdl-net)
-  generators --> gateway (bdl-gateway) --+--> Elasticsearch / Kibana   (local)
-  fleet collectors (bdl-fleet-*) -------+--> Splunk HEC               (local, optional, emulated amd64)
-                                         +--> S3 (SeaweedFS)           (local archive)
-                                         +--> Dynatrace SaaS, OTLP     (optional, direct from the gateway)
-  S3 --> rehydrator collector --> destination of choice
-```
-
-- Collectors pull their configuration from Bindplane Cloud over an outbound OpAMP connection and send telemetry directly to the destinations. Telemetry never passes through Bindplane Cloud.
-- The management plane is reached only through the `bindplane` CLI or OpAMP. The data plane is managed only through Docker Compose via `make`.
-- Data-plane containers hold only the OpAMP secret key, never Bindplane API keys.
+- **Management plane (Bindplane Cloud).** Holds collector inventory, configurations, rollouts and version history. Collectors connect to it outbound over OpAMP, pull their config and report health. **No telemetry flows through Bindplane Cloud.**
+- **Data plane (your Mac).** Everything runs in the Colima profile `bdl-lab` on the network `bdl-net`. Generators feed the gateway and the fleet collectors, which filter, redact, sample and fan out to the destinations. The S3 archive can be replayed through a native rehydration source.
+- The management plane is reached only through the `bindplane` CLI or OpAMP. The data plane is managed only through Docker Compose via `make`. Data-plane containers hold the OpAMP secret key, never Bindplane API keys.
 - The full contract (names, ports, variables) is in `docs/architecture/target-state.md`.
 
 ## Prerequisites
@@ -40,30 +29,121 @@ DATA PLANE (local, Colima profile bdl-lab, network bdl-net)
 - OpAMP endpoint and secret key: Bindplane UI, Collectors, Add collector, copy `--endpoint` and `--secret-key` from the install command into your local `.env`. Edit the file yourself, do not paste secrets into chats.
 - Optional: Dynatrace environment ID and API token (`DT_ENV_ID`, `DT_API_TOKEN`).
 
-## Quick start
+## Quick start: get started in 7 steps
+
+Plan about **45 minutes** the first time (most of it is image pulls, roughly 5 GB, and the Colima VM boot). A repeat start takes a few minutes.
+
+### 1. Copy it to your machine
 
 ```
-make setup                 # creates .env with random local passwords (mode 600), starts Colima profile bdl-lab, runs doctor
-$EDITOR .env               # set BINDPLANE_OPAMP_ENDPOINT and BINDPLANE_SECRET_KEY (and optionally DT_*)
-make doctor                # all FAIL lines must be gone
-make gen-build             # build the generator image once (compose uses pull_policy never)
-make up                    # core stack: network, Elasticsearch, Kibana, gateway AND the four generators (they already send; no separate gen-up)
-make elastic-apply         # Bindplane destination bdl-dest-elasticsearch
-make pipeline-apply        # Bindplane config bdl-gateway + rollout
-make pipeline-measure SECS=60
+gh auth login                                              # once, if you have not used GitHub CLI before
+gh repo clone sb19941910/bindplane-demo-lab ~/bindplane-demo-lab
+cd ~/bindplane-demo-lab
 ```
 
-Kibana: http://127.0.0.1:5601 (user `elastic`, password in `.env`). Elasticsearch: http://127.0.0.1:9200.
+The repository is private. You need read access to it. Without the GitHub CLI: `git clone https://github.com/sb19941910/bindplane-demo-lab.git`.
 
-Optional parts, selected with compose profiles:
+### 2. Install the tools (once)
 
 ```
-make up PROFILES="storage"           # SeaweedFS S3 (archive and rehydration)
-make up PROFILES="splunk"            # Splunk Enterprise, emulated amd64, 4 GB; not together with the full fleet
-make fleet-apply && make fleet-up N=5   # fleet collectors
+brew install colima docker docker-compose make jq yq python3
+colima version && docker --version && docker compose version
 ```
 
-Stop and clean up: see "Cleanup" below.
+The Makefile also looks in `~/.local/bin`. Install the Bindplane CLI and create a profile for your project (see the Bindplane docs). Check it works:
+
+```
+bindplane get configurations        # must list configurations without an error
+```
+
+### 3. Create your local settings
+
+```
+make setup        # creates .env with random local passwords (mode 600), starts the Colima VM bdl-lab, runs doctor
+$EDITOR .env      # fill in the values below
+make doctor       # must end with: all required checks passed
+```
+
+| Variable | Where to get it | Needed for |
+|---|---|---|
+| `BINDPLANE_OPAMP_ENDPOINT`, `BINDPLANE_SECRET_KEY` | Bindplane UI, Collectors, Add collector, copy `--endpoint` and `--secret-key` from the install command | gateway and fleet (everything managed) |
+| `DT_ENV_ID`, `DT_API_TOKEN` | Your Dynatrace environment; token scopes `logs.ingest`, `metrics.ingest`, `openTelemetryTrace.ingest` | Dynatrace destination (optional) |
+
+Edit `.env` yourself and never paste its values into chats or tickets. The file is git-ignored.
+
+### 4. Ramp it up
+
+Start small and add pieces. Each step is safe to repeat.
+
+| Step | Commands | What you get | RAM (approx.) |
+|---|---|---|---|
+| A. Core | `make gen-build` then `make up` | Elasticsearch, Kibana, the gateway collector and four generators | 6 GB |
+| B. Pipeline | `make elastic-apply` then `make pipeline-apply` | Bindplane destination and config `bdl-gateway`, rollout to the gateway | |
+| C. Archive | `make up PROFILES="storage"` then `make archive-apply` | SeaweedFS S3 and the `bdl-dest-s3` destination | +0.5 GB |
+| D. SIEM | `make up PROFILES="splunk"` then `make splunk-apply` | Splunk Enterprise (emulated amd64, optional) | +4 GB |
+| E. Dynatrace | `make dt-apply` | Dynatrace destination (needs `DT_*`) | none |
+| F. Route to all | `make pipeline-apply DESTS=elasticsearch,splunk,s3,dynatrace` | One pipeline fanning out to every destination you enabled | |
+| G. Fleet | `make fleet-apply && make fleet-up N=5` | 5 fleet collectors, one per group (`N=10` for the expansion demo) | +1.3 GB |
+
+Only enable what you will show. Do not run Splunk together with the full fleet on a 32 GB Mac.
+
+### 5. Check that it works
+
+```
+make status                          # containers healthy, Colima resources
+make elastic-verify                  # documents arriving in Elasticsearch
+make pipeline-measure SECS=60        # measured events in and out, percent reduction
+```
+
+- Kibana: http://127.0.0.1:5601 (user `elastic`, password in `.env`).
+- Bindplane UI, Collectors: `bdl-gateway` shows as connected and `bdl-fleet-*` collectors appear once the fleet is up.
+- Optional: `make splunk-verify`, `make s3-inspect`.
+
+### 6. Pick a customer story
+
+```
+make scenario-list                   # base, manufacturing, retail, financial-services, enterprise-it, admiral-siem
+make scenario-use S=financial-services
+make scenario-up                     # generators and overlays for that scenario
+```
+
+Every scenario folder has a README with the customer problem, architecture, startup, walkthrough and cleanup. For a new customer, use Claude Code (see "Working with Claude Code").
+
+### 7. Stop and clean up
+
+```
+make scenario-down        # only this scenario's generators
+make fleet-down           # fleet collectors
+make down                 # all lab containers, keeps data volumes
+make colima-down          # stop the VM (frees 24 GiB)
+```
+
+More in "Cleanup" below. `make reset CONFIRM=yes` destroys the lab's containers and volumes.
+
+## What to show in the demo
+
+<p align="center"><img src="docs/images/demo-flow.svg" alt="Five demo beats: fleet, reduce, route, archive, rehydrate, with problem, commands and value for each" width="100%"></p>
+
+**Before the customer joins (30 minutes ahead):**
+
+1. `make doctor` and `make status`: everything healthy.
+2. `make pipeline-measure SECS=60` once so the dashboards have numbers.
+3. Open these tabs: Bindplane UI (Collectors and the `bdl-gateway` config), Kibana, Splunk (if used) at http://127.0.0.1:8000, Dynatrace.
+4. Rehearse the beat you are least sure about. Keep a terminal in the repo root.
+
+| Beat | You say (customer problem) | You show | Commands | Expected result |
+|---|---|---|---|---|
+| 1 Fleet | "How do you manage hundreds of collectors?" | Collectors list with labels, a config rollout, one collector stopped and recovered | `make demo-fleet`, or `make fleet-up N=5`, `fleet-scale COLLECTORS=10`, `fleet-failure TARGET=...`, `fleet-recover TARGET=...` | Collector goes disconnected in the UI, then reconnects with the same identity |
+| 2 Reduce | "Noisy logs drive our SIEM bill." | The pipeline and its processors, the measurement | `make pipeline-measure SECS=60`, `make pipeline-live-reduce-on`, measure again | Fewer events out than in, with real counts. No invented savings |
+| 3 Route | "Each tool needs its own copy." | Same event in Kibana, Splunk and Dynatrace | `make pipeline-apply DESTS=elasticsearch,splunk,s3,dynatrace` | One source, several destinations, different filtering per destination |
+| 4 Archive | "Keep everything, search what matters." | Objects in S3, valid OTLP JSON | `make demo-archive`, `make s3-inspect` | gzip OTLP JSON objects partitioned by time |
+| 5 Rehydrate | "Investigate an incident from days ago." | Stop generators, replay a time window into Splunk or Dynatrace | `make gen-down`, `make demo-rehydrate START=... END=...` | Original timestamps preserved. The window filters on archive time |
+
+Faults make the story vivid: `make fault-security-incident`, `make fault-high-volume`, `make fault-off`.
+
+**Be honest about the limits** (they come up): Splunk runs emulated and is not vendor-supported, rollback and progressive rollouts are done in the UI, the rehydration time filter uses archive time, and Elasticsearch receives logs only. The status table below says what is tested and what is not.
+
+For a tailored script (10, 15, 20 or 30 minutes, adapted to the audience), run `/bdl-08-create-demo-script`. Per-demo run-of-show with the exact Bindplane screens: `docs/demos/`.
 
 ## Make interface
 
@@ -145,13 +225,16 @@ Prompts for the customer workflow are in `claude/prompts/` (01 analyze customer 
 
 ## Layout
 
+<p align="center"><img src="docs/images/layout.svg" alt="Repository layout: infrastructure, configurations, scenarios, make, claude, docs, tests and local-only files" width="100%"></p>
+
 ```
 infrastructure/{colima,compose,collectors,generators,storage,destinations}/
 configurations/{pipelines,fleet,destinations,archiving,rehydration}/
 scenarios/<name>/      customer overlays (scenario.env, generators.yml, pipeline.overlay.py, fleet.overlay.yml, README.md)
 scripts/ Makefile make/*.mk
 claude/{prompts,templates,ci}/  .claude/{agents,commands}/
-docs/{architecture,assessment,demos,customization,troubleshooting}/
+docs/{architecture,assessment,demos,customization,troubleshooting,validation,images}/
+tests/
 ```
 
 ## CI

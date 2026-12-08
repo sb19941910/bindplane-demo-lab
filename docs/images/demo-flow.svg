@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 470" width="1200" height="470" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
+  <title>Demo flow: what to show</title>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#94A3B8"/></marker></defs>
+  <rect width="1200" height="470" fill="#FFFFFF"/>
+  <text x="40" y="38" font-size="18" font-weight="700" fill="#0F172A">The 20-minute demo: Tell, Show, Tell</text>
+  <text x="40" y="58" font-size="12.5" fill="#475569">Five beats. Each one: say the customer problem, show it live, then repeat the value in one sentence.</text>
+  <g font-size="12" fill="#475569">
+    <rect x="40" y="84" width="204" height="300" rx="12" fill="#ECFDF5" stroke="#10B981" stroke-width="1.5"/>
+    <circle cx="66" cy="110" r="14" fill="#10B981"/><text x="66" y="115" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">1</text>
+    <text x="90" y="115" font-size="14" font-weight="700" fill="#0F172A">Fleet</text>
+    <text x="58" y="146" font-weight="700" fill="#047857">Problem</text><text x="58" y="162">Hundreds of collectors,</text><text x="58" y="178">no central control.</text>
+    <text x="58" y="206" font-weight="700" fill="#047857">Show</text><text x="58" y="222">make demo-fleet</text><text x="58" y="238">UI: Collectors, labels,</text><text x="58" y="254">rollout, stop one, recover</text>
+    <text x="58" y="282" font-weight="700" fill="#047857">Value</text><text x="58" y="298">One place to change and</text><text x="58" y="314">verify every collector.</text>
+    <text x="58" y="352" font-size="11">~5 min</text>
+    <rect x="256" y="84" width="204" height="300" rx="12" fill="#EEF2FF" stroke="#6366F1" stroke-width="1.5"/>
+    <circle cx="282" cy="110" r="14" fill="#6366F1"/><text x="282" y="115" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">2</text>
+    <text x="306" y="115" font-size="14" font-weight="700" fill="#0F172A">Reduce</text>
+    <text x="274" y="146" font-weight="700" fill="#4338CA">Problem</text><text x="274" y="162">Noisy logs drive cost.</text>
+    <text x="274" y="190" font-weight="700" fill="#4338CA">Show</text><text x="274" y="206">make pipeline-measure</text><text x="274" y="222">make pipeline-live-reduce-on</text><text x="274" y="238">UI: pipeline, processors</text>
+    <text x="274" y="266" font-weight="700" fill="#4338CA">Value</text><text x="274" y="282">Measured events in and</text><text x="274" y="298">out, no invented savings.</text>
+    <text x="274" y="352" font-size="11">~4 min</text>
+    <rect x="472" y="84" width="204" height="300" rx="12" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.5"/>
+    <circle cx="498" cy="110" r="14" fill="#7C3AED"/><text x="498" y="115" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">3</text>
+    <text x="522" y="115" font-size="14" font-weight="700" fill="#0F172A">Route</text>
+    <text x="490" y="146" font-weight="700" fill="#6D28D9">Problem</text><text x="490" y="162">Every tool wants a copy,</text><text x="490" y="178">at a different shape.</text>
+    <text x="490" y="206" font-weight="700" fill="#6D28D9">Show</text><text x="490" y="222">Kibana + Splunk +</text><text x="490" y="238">Dynatrace side by side</text>
+    <text x="490" y="266" font-weight="700" fill="#6D28D9">Value</text><text x="490" y="282">One pipeline, many</text><text x="490" y="298">destinations.</text>
+    <text x="490" y="352" font-size="11">~4 min</text>
+    <rect x="688" y="84" width="204" height="300" rx="12" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5"/>
+    <circle cx="714" cy="110" r="14" fill="#D97706"/><text x="714" y="115" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">4</text>
+    <text x="738" y="115" font-size="14" font-weight="700" fill="#0F172A">Archive</text>
+    <text x="706" y="146" font-weight="700" fill="#B45309">Problem</text><text x="706" y="162">Keep everything cheaply,</text><text x="706" y="178">search only what matters.</text>
+    <text x="706" y="206" font-weight="700" fill="#B45309">Show</text><text x="706" y="222">make demo-archive</text><text x="706" y="238">make s3-inspect</text>
+    <text x="706" y="266" font-weight="700" fill="#B45309">Value</text><text x="706" y="282">Full-fidelity copy in S3,</text><text x="706" y="298">open OTLP JSON format.</text>
+    <text x="706" y="352" font-size="11">~3 min</text>
+    <rect x="904" y="84" width="256" height="300" rx="12" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5"/>
+    <circle cx="930" cy="110" r="14" fill="#DC2626"/><text x="930" y="115" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">5</text>
+    <text x="954" y="115" font-size="14" font-weight="700" fill="#0F172A">Rehydrate</text>
+    <text x="922" y="146" font-weight="700" fill="#B91C1C">Problem</text><text x="922" y="162">Investigate an incident</text><text x="922" y="178">from days ago.</text>
+    <text x="922" y="206" font-weight="700" fill="#B91C1C">Show</text><text x="922" y="222">stop the generators first</text><text x="922" y="238">make demo-rehydrate</text><text x="922" y="254">UI: rehydration source</text>
+    <text x="922" y="282" font-weight="700" fill="#B91C1C">Value</text><text x="922" y="298">Old data back in Splunk</text><text x="922" y="314">or Dynatrace on demand.</text>
+    <text x="922" y="352" font-size="11">~4 min</text>
+  </g>
+  <g stroke="#94A3B8" stroke-width="2" marker-end="url(#a)"><line x1="244" y1="234" x2="254" y2="234"/><line x1="460" y1="234" x2="470" y2="234"/><line x1="676" y1="234" x2="686" y2="234"/><line x1="892" y1="234" x2="902" y2="234"/></g>
+  <text x="40" y="418" font-size="12.5" fill="#475569">Shorter on time? Drop 5 for a 15-minute demo, or 4 and 5 for 10 minutes. Technical deep dive: add the scenario overlay for the customer.</text>
+  <text x="40" y="438" font-size="12.5" fill="#475569">Generate a tailored script with <tspan font-weight="700" fill="#0F172A">/bdl-08</tspan> (prompt claude/prompts/08-create-demo-script.md).</text>
+</svg>
