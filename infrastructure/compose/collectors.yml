@@ -1,28 +1,56 @@
-# Gateway collector (Bindplane agent, OpAMP-managed config `bdl-gateway`). Owner: pipeline-engineer.
-# Fleet collectors live in infrastructure/collectors/fleet.yml (fleet-management-engineer).
+# Bindplane Gateway "bdl-gateway" = load balancer + 2 gateway collectors. Owner: fleet-management-engineer (pipeline-engineer owns the config).
+#   edge fleets / generators / syslog senders -> `gateway` (nginx, L4) -> gateway-1, gateway-2 (Bindplane agents) -> destinations
+# The collectors join the Bindplane Gateway resource `bdl-gateway` through the label gateway=bdl-gateway (no
+# `configuration` label: the Gateway resource assigns the config `bdl-gateway`; a Gateway outranks fleet and configuration labels).
+# Edge fleet collectors live in infrastructure/collectors/fleet.yml.
 # Required in .env: BINDPLANE_OPAMP_ENDPOINT, BINDPLANE_SECRET_KEY (OpAMP secret only; no API keys here).
 name: bdl
+x-gateway-collector: &gwc
+  image: ${COLLECTOR_IMAGE:-observiq/bindplane-agent}:${COLLECTOR_VERSION:-1.113.1}
+  restart: unless-stopped
+  mem_limit: 512m
+  networks: [bdl-net]
+  labels: {lab: bindplane-demo-lab, gateway.member: bdl-gateway}
 services:
   gateway:
-    image: ${COLLECTOR_IMAGE:-observiq/bindplane-agent}:${COLLECTOR_VERSION:-1.113.1}
+    # The Gateway's load balancer. DNS name `gateway` is what generators, edge fleets and the Bindplane Gateway
+    # resource (loadBalancerHostname) point at. Loopback host ports are the lab contract (2.3).
+    image: nginx:1.29-alpine
     restart: unless-stopped
-    hostname: bdl-gateway
-    environment:
-      OPAMP_ENDPOINT: ${BINDPLANE_OPAMP_ENDPOINT:-}
-      OPAMP_SECRET_KEY: ${BINDPLANE_SECRET_KEY:-}
-      OPAMP_LABELS: configuration=bdl-gateway,lab=bindplane-demo-lab,scenario=${SCENARIO:-base},group=gateway
-      OPAMP_AGENT_NAME: bdl-gateway
-    volumes: ["bdl_gateway-data:/etc/otel/storage"]
+    mem_limit: 64m
+    volumes: ["./infrastructure/collectors/gateway-lb/nginx.conf:/etc/nginx/nginx.conf:ro"]
     ports:
       - "127.0.0.1:4317:4317"
       - "127.0.0.1:4318:4318"
       - "127.0.0.1:5514:5514/udp"
       - "127.0.0.1:5515:5515"
       - "127.0.0.1:8081:8081"
-    mem_limit: 1g
+    logging: {driver: json-file, options: {max-size: 5m, max-file: "2"}}
+    healthcheck: {test: ["CMD-SHELL", "nc -z 127.0.0.1 4317"], interval: 10s, timeout: 3s, retries: 3}
     networks: [bdl-net]
-    labels: {lab: bindplane-demo-lab}
+    labels: {lab: bindplane-demo-lab, gateway.lb: bdl-gateway}
+  gateway-1:
+    <<: *gwc
+    hostname: bdl-gateway-1
+    environment:
+      OPAMP_ENDPOINT: ${BINDPLANE_OPAMP_ENDPOINT:-}
+      OPAMP_SECRET_KEY: ${BINDPLANE_SECRET_KEY:-}
+      OPAMP_LABELS: gateway=bdl-gateway,lab=bindplane-demo-lab,scenario=${SCENARIO:-base},group=gateway
+      OPAMP_AGENT_NAME: bdl-gateway-1
+      MANAGER_YAML_PATH: /etc/otel/storage/manager.yaml
+    volumes: ["bdl_gateway-1-data:/etc/otel/storage"]
+  gateway-2:
+    <<: *gwc
+    hostname: bdl-gateway-2
+    environment:
+      OPAMP_ENDPOINT: ${BINDPLANE_OPAMP_ENDPOINT:-}
+      OPAMP_SECRET_KEY: ${BINDPLANE_SECRET_KEY:-}
+      OPAMP_LABELS: gateway=bdl-gateway,lab=bindplane-demo-lab,scenario=${SCENARIO:-base},group=gateway
+      OPAMP_AGENT_NAME: bdl-gateway-2
+      MANAGER_YAML_PATH: /etc/otel/storage/manager.yaml
+    volumes: ["bdl_gateway-2-data:/etc/otel/storage"]
 networks:
   bdl-net: {name: bdl-net, external: true}
 volumes:
-  bdl_gateway-data: {name: bdl_gateway-data, labels: {lab: bindplane-demo-lab}}
+  bdl_gateway-1-data: {name: bdl_gateway-1-data, labels: {lab: bindplane-demo-lab}}
+  bdl_gateway-2-data: {name: bdl_gateway-2-data, labels: {lab: bindplane-demo-lab}}

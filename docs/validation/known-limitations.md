@@ -54,3 +54,11 @@ Tags: NOT-TESTED (could not run here), DEFECT (broken or misleading as shipped, 
 - Elasticsearch `@timestamp` of gateway documents is stored as a string epoch (observed `"1796715884759.94942"`); works for ILM/ranges but check mapping if Kibana time filters misbehave.
 - Collector detection of a stopped container takes up to about 2 min; rollout and failure states lag the UI.
 - Parallel runs of tests/scenario switches on the same `.env` interfere (see report, pass 2).
+
+## E. Gateway and Edge Fleets (fleet-management-engineer, 2026-12-08)
+
+- TESTED live: Gateway resource `bdl-gateway` (2 collectors, label `gateway=bdl-gateway`, nginx L4 load balancer), five Edge Fleet resources with label-joined members, move between fleets, scale 5 to 10 with auto-join, failure/recover, break/heal, rollback, gateway collector stop/start with data still flowing. Section 6 of `docs/demos/fleet-management.md` has the evidence.
+- LIMIT: the Edge/Gateway role of a Configuration is not settable in YAML (`spec.role`, `collectorRole`, `collector_role` are rejected as invalid keys; a `role` label is accepted but is only an ordinary label). The server nevertheless accepts `bdl-gateway` as the Gateway's configuration. The UI role badge for it was not checked.
+- LIMIT: `OPAMP_LABELS` is a bootstrap value. Collectors whose identity volume predates the Fleet model keep `configuration=<cfg>` and have no `fleet=` label until `make fleet-migrate` runs (done here). New identities join by label alone.
+- LIMIT: the load balancer is L4 nginx (no gRPC-aware balancing): connections, not requests, are spread.
+- NOT-TESTED in this run: Splunk (not started, memory), progressive rollout (UI only). Unused volume `bdl_gateway-data` (old single gateway identity) was left in place; remove with `docker volume rm` after approval.

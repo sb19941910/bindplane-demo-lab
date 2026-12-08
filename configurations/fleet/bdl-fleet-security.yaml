@@ -1,5 +1,5 @@
 # Fleet group: security. full fidelity: no filtering, no sampling, no redaction (SIEM needs raw evidence).
-# Collectors join via OPAMP_LABELS configuration=bdl-fleet-security (selector below). Source of truth for rollback.
+# Edge Fleet member config: assigned through the Fleet resource (fleets/*.fleet.yaml), not via a label selector. Source of truth for rollback.
 apiVersion: bindplane.observiq.com/v2
 kind: Configuration
 metadata:
@@ -47,5 +47,3 @@ spec:
         metrics: [{id: "0", components: ["destinations/bdl-dest-fleet-otlp"]}]
   destinations:
     - {id: bdl-dest-fleet-otlp, name: bdl-dest-fleet-otlp}
-  selector:
-    matchLabels: {configuration: bdl-fleet-security}

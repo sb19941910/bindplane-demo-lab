@@ -37,14 +37,19 @@
   <text x="336" y="262" font-size="12" font-weight="700" fill="#047857">BINDPLANE AGENT COLLECTORS (OTel)</text>
   <rect x="338" y="278" width="244" height="190" rx="10" fill="#FFFFFF" stroke="#10B981"/>
   <text x="352" y="302" font-size="14" font-weight="700" fill="#0F172A">Gateway · bdl-gateway</text>
-  <g font-size="12" fill="#334155">
-    <text x="352" y="326">1 parse and normalize</text><text x="352" y="344">2 enrich (customer, scenario)</text><text x="352" y="362">3 filter noise · DEBUG</text>
-    <text x="352" y="380">4 redact PII</text><text x="352" y="398">5 sample</text><text x="352" y="416">6 conditional route · fan-out</text>
+  <text x="352" y="320" font-size="11.5" fill="#475569">Bindplane Gateway resource, 2 collectors</text>
+  <g font-size="11.5" font-weight="600" fill="#065F46">
+    <rect x="352" y="332" width="216" height="24" rx="6" fill="#FEF3C7" stroke="#D97706"/><text x="460" y="349" text-anchor="middle">load balancer `gateway` (nginx)</text>
+    <rect x="352" y="364" width="104" height="24" rx="12" fill="#D1FAE5"/><text x="404" y="381" text-anchor="middle">gateway-1</text>
+    <rect x="464" y="364" width="104" height="24" rx="12" fill="#D1FAE5"/><text x="516" y="381" text-anchor="middle">gateway-2</text>
   </g>
-  <text x="352" y="440" font-size="11" fill="#047857">OTLP :4317 :4318 · syslog :5514 :5515</text><text x="352" y="455" font-size="11" fill="#047857">HTTP :8081</text>
+  <g font-size="11.5" fill="#334155">
+    <text x="352" y="408">parse · enrich · filter · redact</text><text x="352" y="424">sample · conditional route · fan-out</text>
+  </g>
+  <text x="352" y="446" font-size="11" fill="#047857">OTLP :4317 :4318 · syslog :5514 :5515</text><text x="352" y="460" font-size="11" fill="#047857">HTTP :8081</text>
   <rect x="338" y="486" width="244" height="178" rx="10" fill="#FFFFFF" stroke="#10B981"/>
-  <text x="352" y="510" font-size="14" font-weight="700" fill="#0F172A">Fleet · bdl-fleet-&lt;group&gt;-n</text>
-  <text x="352" y="528" font-size="11.5" fill="#475569">5 to 10 collectors, 256 MB each</text>
+  <text x="352" y="510" font-size="14" font-weight="700" fill="#0F172A">Edge Fleets · bdl-fleet-&lt;group&gt;</text>
+  <text x="352" y="528" font-size="11.5" fill="#475569">5 Fleet resources, 5 to 10 collectors</text>
   <g font-size="11.5" font-weight="600" fill="#065F46">
     <rect x="352" y="540" width="100" height="24" rx="12" fill="#D1FAE5"/><text x="402" y="557" text-anchor="middle">production</text>
     <rect x="462" y="540" width="106" height="24" rx="12" fill="#D1FAE5"/><text x="515" y="557" text-anchor="middle">development</text>
@@ -52,7 +57,7 @@
     <rect x="462" y="572" width="106" height="24" rx="12" fill="#D1FAE5"/><text x="515" y="589" text-anchor="middle">infrastructure</text>
     <rect x="352" y="604" width="100" height="24" rx="12" fill="#D1FAE5"/><text x="402" y="621" text-anchor="middle">remote</text>
   </g>
-  <text x="352" y="650" font-size="11" fill="#047857">one config per group, label-selected</text>
+  <text x="352" y="650" font-size="11" fill="#047857">join by label fleet=bdl-fleet-&lt;group&gt;</text>
   <!-- source arrows -->
   <g stroke="#334155" stroke-width="2" fill="none" marker-end="url(#a)">
     <line x1="270" y1="313" x2="336" y2="340"/><line x1="270" y1="403" x2="336" y2="370"/><line x1="270" y1="493" x2="336" y2="400"/><line x1="270" y1="583" x2="336" y2="430"/>

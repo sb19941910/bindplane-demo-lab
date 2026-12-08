@@ -1,0 +1,13 @@
+# Edge Fleet "security". Collectors join with the label fleet=bdl-fleet-security (set via OPAMP_LABELS in gen-fleet.py).
+# Fleet configuration beats a collector's own configuration label; only a Gateway beats a fleet.
+apiVersion: bindplane.observiq.com/v1
+kind: Fleet
+metadata:
+  name: bdl-fleet-security
+  displayName: "BDL Fleet security"
+  description: "Bindplane Demo Lab edge fleet: security"
+  labels: {lab: bindplane-demo-lab, platform: linux, agent-type: observiq-otel-collector}
+spec:
+  configuration: bdl-fleet-security
+  selector:
+    matchLabels: {fleet: bdl-fleet-security}

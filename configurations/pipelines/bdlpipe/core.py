@@ -1,7 +1,7 @@
 """Builds the `bdl-gateway` Bindplane Configuration (JSON, valid YAML for `bindplane apply`).
 
 Design
-  sources      bdl-src-otlp (4317/4318), bdl-src-syslog-udp (5514, CEF), bdl-src-syslog-tcp (5515, RFC5424),
+  sources      bdl-src-otlp (type bindplane_gateway, 4317/4318: edge fleets and generators via the Gateway load balancer), bdl-src-syslog-udp (5514, CEF), bdl-src-syslog-tcp (5515, RFC5424),
                bdl-src-http (8081, JSON)
   per source   parse -> [post-parse] -> enrich -> redact -> [pre-route] -> routes (fan-out)
   per dest     [dest:<type>] overlay processors, plus built-in reduction (noise filter, sampling) on Elasticsearch
@@ -220,7 +220,7 @@ def build_config(opts=None, overlay=None):
     overlay = overlay or {}
     dests = [d for d in o["destinations"] if d in DEST_TELEMETRY]
     srcdefs = [
-        ("bdl-src-otlp", "OTLP (gRPC 4317 / HTTP 4318)", "otlp",
+        ("bdl-src-otlp", "Bindplane Gateway source (OTLP gRPC 4317 / HTTP 4318)", "bindplane_gateway",
          p(telemetry_types=["Logs", "Metrics", "Traces"], listen_address="0.0.0.0", grpc_port=4317, http_port=4318), parse_otlp),
         ("bdl-src-syslog-udp", "Syslog UDP 5514 (RFC3164, CEF)", "syslog",
          p(listen_ip="0.0.0.0", listen_port=5514, protocol="rfc3164", connection_type="udp", parse_to="attributes", timezone="UTC",
@@ -253,8 +253,7 @@ def build_config(opts=None, overlay=None):
     cfg = {"apiVersion": "bindplane.observiq.com/v2", "kind": "Configuration",
            "metadata": {"name": CONFIG_NAME, "description": "Bindplane Demo Lab base gateway (sources OTLP/syslog/HTTP, parse, enrich, redact, reduce, fan-out)",
                         "labels": dict(LAB_LABEL, **{"platform": "linux", "agent-type": "observiq-otel-collector", "scenario": o["scenario"]})},
-           "spec": {"sources": sources, "destinations": dest_nodes,
-                    "selector": {"matchLabels": {"configuration": CONFIG_NAME}}}}
+           "spec": {"sources": sources, "destinations": dest_nodes}}  # no selector: the Gateway resource bdl-gateway assigns this config
     return [cfg]
 
 

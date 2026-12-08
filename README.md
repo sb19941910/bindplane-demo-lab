@@ -5,6 +5,7 @@ A local, reproducible lab for demonstrating Bindplane (OpenTelemetry pipeline an
 ## What it shows
 
 - Central management of many collectors (labels, configuration per group, rollouts, version history).
+- Fleet management on the real Bindplane screens: 5 Edge Fleets (`bdl-fleet-<group>`, joined by label `fleet=`) and one Gateway (`bdl-gateway`: two gateway collectors behind a load balancer).
 - One gateway pipeline with filtering, sampling, PII redaction and routing to several destinations (Elasticsearch, Splunk, Dynatrace, S3).
 - SIEM cost optimization: reduce the volume sent to the SIEM, keep the raw data cheaply in S3.
 - Archive to S3 and native rehydration of a time window back into an analytics destination.
@@ -16,7 +17,7 @@ A local, reproducible lab for demonstrating Bindplane (OpenTelemetry pipeline an
 Two planes, separate on purpose:
 
 - **Management plane (Bindplane Cloud).** Holds collector inventory, configurations, rollouts and version history. Collectors connect to it outbound over OpAMP, pull their config and report health. **No telemetry flows through Bindplane Cloud.**
-- **Data plane (your Mac).** Everything runs in the Colima profile `bdl-lab` on the network `bdl-net`. Generators feed the gateway and the fleet collectors, which filter, redact, sample and fan out to the destinations. The S3 archive can be replayed through a native rehydration source.
+- **Data plane (your Mac).** Everything runs in the Colima profile `bdl-lab` on the network `bdl-net`. Generators and the five Edge Fleets send to the Gateway `bdl-gateway` (load balancer `gateway` in front of two gateway collectors), which filters, redacts, samples and fans out to the destinations. The S3 archive can be replayed through a native rehydration source.
 - The management plane is reached only through the `bindplane` CLI or OpAMP. The data plane is managed only through Docker Compose via `make`. Data-plane containers hold the OpAMP secret key, never Bindplane API keys.
 - The full contract (names, ports, variables) is in `docs/architecture/target-state.md`.
 
@@ -77,13 +78,13 @@ Start small and add pieces. Each step is safe to repeat.
 
 | Step | Commands | What you get | RAM (approx.) |
 |---|---|---|---|
-| A. Core | `make gen-build` then `make up` | Elasticsearch, Kibana, the gateway collector and four generators | 6 GB |
-| B. Pipeline | `make elastic-apply` then `make pipeline-apply` | Bindplane destination and config `bdl-gateway`, rollout to the gateway | |
+| A. Core | `make gen-build` then `make up` | Elasticsearch, Kibana, the Gateway (load balancer + 2 gateway collectors) and four generators | 6 GB (measured 3.7 GB incl. 10 fleet collectors and S3) |
+| B. Pipeline | `make elastic-apply` then `make pipeline-apply` | Bindplane destination, config `bdl-gateway` and the Gateway resource `bdl-gateway`, rollout to both gateway collectors | |
 | C. Archive | `make up PROFILES="storage"` then `make archive-apply` | SeaweedFS S3 and the `bdl-dest-s3` destination | +0.5 GB |
 | D. SIEM | `make up PROFILES="splunk"` then `make splunk-apply` | Splunk Enterprise (emulated amd64, optional) | +4 GB |
 | E. Dynatrace | `make dt-apply` | Dynatrace destination (needs `DT_*`) | none |
 | F. Route to all | `make pipeline-apply DESTS=elasticsearch,splunk,s3,dynatrace` | One pipeline fanning out to every destination you enabled | |
-| G. Fleet | `make fleet-apply && make fleet-up N=5` | 5 fleet collectors, one per group (`N=10` for the expansion demo) | +0.3 GB for 5, +0.6 GB for 10 (measured about 58 MiB each) |
+| G. Fleet | `make fleet-apply && make fleet-up N=5` | 5 Edge Fleets with one collector each (`N=10` for the expansion demo); `make gateway-status` shows the Gateway | +0.3 GB for 5, +0.6 GB for 10 (measured 52 to 76 MiB each); gateway collectors about 115 MiB each, load balancer 3 MiB |
 
 Only enable what you will show. Do not run Splunk together with the full fleet on a 32 GB Mac.
 
@@ -96,7 +97,7 @@ make pipeline-measure SECS=60        # measured events in and out, percent reduc
 ```
 
 - Kibana: http://127.0.0.1:5601 (user `elastic`, password in `.env`).
-- Bindplane UI, Collectors: `bdl-gateway` shows as connected and `bdl-fleet-*` collectors appear once the fleet is up.
+- Bindplane UI, Gateways: `bdl-gateway` with two connected collectors. Edge Fleets: five `bdl-fleet-*` fleets, each with its members once `make fleet-up` ran.
 - Optional: `make splunk-verify`, `make s3-inspect`.
 
 ### 6. Pick a customer story
@@ -133,7 +134,7 @@ More in "Cleanup" below. `make reset CONFIRM=yes` destroys the lab's containers 
 
 | Beat | You say (customer problem) | You show | Commands | Expected result |
 |---|---|---|---|---|
-| 1 Fleet | "How do you manage hundreds of collectors?" | Collectors list with labels, a config rollout, one collector stopped and recovered | `make demo-fleet`, or `make fleet-up N=5`, `fleet-scale COLLECTORS=10`, `fleet-failure TARGET=...`, `fleet-recover TARGET=...` | Collector goes disconnected in the UI, then reconnects with the same identity |
+| 1 Fleet | "How do you manage hundreds of collectors?" | Edge Fleets page (members, one config per fleet), a rollout per fleet, one collector moved between fleets, Gateways page, one gateway collector stopped while data keeps flowing | `make demo-fleet`, or `make fleet-up N=5`, `fleet-move TARGET=fleet-2 GROUP=security`, `fleet-scale COLLECTORS=10`, `fleet-failure TARGET=...`, `gateway-stop TARGET=gateway-1` | Fleet membership changes the config at once; a stopped collector goes disconnected and returns with the same identity; the Gateway stays up on its second collector |
 | 2 Reduce | "Noisy logs drive our SIEM bill." | The pipeline and its processors, the measurement | `make pipeline-measure SECS=60`, `make pipeline-live-reduce-on`, measure again | Fewer events out than in, with real counts. No invented savings |
 | 3 Route | "Each tool needs its own copy." | Same event in Kibana, Splunk and Dynatrace | `make pipeline-apply DESTS=elasticsearch,splunk,s3,dynatrace` | One source, several destinations, different filtering per destination |
 | 4 Archive | "Keep everything, search what matters." | Objects in S3, valid OTLP JSON | `make demo-archive`, `make s3-inspect` | gzip OTLP JSON objects partitioned by time |
@@ -156,7 +157,7 @@ For a tailored script (10, 15, 20 or 30 minutes, adapted to the audience), run `
 | Generators and faults | `gen-build`, `gen-up`, `gen-down`, `gen-status`, `gen-logs`, `gen-stats`, `gen-profile P=`, `fault-app-failure`, `fault-infra-incident`, `fault-security-incident`, `fault-high-volume`, `fault-bruteforce`, `fault-portscan`, `fault-auditclear`, `fault-off` |
 | Destinations | `elastic-up/down/apply/verify`, `splunk-up/down/apply/verify`, `dt-apply`, `dt-verify`, `dt-down`, `dest-render` |
 | Storage and rehydration | `s3-up`, `s3-down`, `s3-inspect`, `archive-apply`, `archive-status`, `rehydrate-apply START= END= [DEST=]`, `rehydrate-up`, `rehydrate-down`, `rehydrate-standalone START= END=`, `demo-archive`, `demo-rehydrate` |
-| Fleet | `fleet-gen`, `fleet-apply`, `fleet-up N=`, `fleet-status`, `fleet-scale COLLECTORS=`, `fleet-failure TARGET=`, `fleet-recover TARGET=`, `fleet-down`, `fleet-rollout GROUP= VARIANT=`, `fleet-rollback GROUP=`, `fleet-history GROUP=`, `fleet-break`, `fleet-heal`, `fleet-prune CONFIRM=yes`, `demo-fleet` |
+| Fleet | `fleet-gen`, `fleet-apply`, `fleet-up N=`, `fleet-status`, `fleet-scale COLLECTORS=`, `fleet-failure TARGET=`, `fleet-recover TARGET=`, `fleet-down`, `fleet-rollout GROUP= VARIANT=`, `fleet-rollback GROUP=`, `fleet-history GROUP=`, `fleet-break`, `fleet-heal`, `fleet-prune CONFIRM=yes`, `fleet-move TARGET= GROUP=`, `fleet-unfleet TARGET=`, `fleet-migrate`, `fleet-unapply CONFIRM=yes`, `gateway-status`, `gateway-stop/-start TARGET=gateway-1`, `demo-fleet` |
 | Customer scenarios | `scenario-list`, `scenario-use S=<name>`, `scenario-check S=<name>`, `scenario-check-all`, `scenario-status`, `scenario-up`, `scenario-down`, `scenario-clean`, `scenario-pipeline-check`, `scenario-pipeline-apply` (scenarios: base, admiral-siem, manufacturing, retail, financial-services, enterprise-it; each README states its own TESTED/NOT-TESTED tags) |
 
 Rules: always go through `make` (it sets the Docker context `colima-bdl-lab`, the compose project `bdl` and a lock against concurrent compose runs).
@@ -171,8 +172,9 @@ TESTED = run on this lab with evidence in `docs/demos/*.md`. AUTHORED, NOT TESTE
 | Elasticsearch + Kibana stack, ILM, data views | TESTED | `docs/demos/multi-destination.md` |
 | `bindplane apply` of `bdl-dest-elasticsearch`, `bdl-gateway` (versions, rollout status Stable, no agents attached) | TESTED | Server accepted the resources |
 | Generators and fault profiles, measurement | TESTED | Live on the managed gateway: noise filter + 50% sampling 68.2 percent logs reduction, none 0.1, DEBUG drop only 13.1 (`docs/validation/report.md`, Pass 2) |
-| Managed gateway and fleet connected through OpAMP | TESTED | Gateway and 10 fleet collectors registered against Bindplane Cloud, config by label, rollouts Stable |
-| Fleet configs, labels, standard rollouts (`make fleet-*`) | TESTED | rollout, scale 10, failure/recover, break/heal, rollback (CLI re-apply), prune. Progressive rollout NOT TESTED (UI only) |
+| Bindplane Gateway `bdl-gateway` (2 collectors behind an nginx load balancer) | TESTED | `bindplane get gateways` lists it, both members Connected on `bdl-gateway:14`, LB spreads connections, one collector stopped and data kept flowing (2026-12-08). The Gateway collector role of the config cannot be set in YAML (see limitations) |
+| Five Edge Fleets (`kind: Fleet`, label `fleet=`) with 10 collectors | TESTED | `bindplane get fleets` lists 5 fleets with members; a new collector joins by label alone; move between fleets by label change (2026-12-08) |
+| Fleet rollouts (`make fleet-*`) | TESTED | rollout per fleet, scale 5 to 10, failure/recover, break/heal (rollout Error), rollback (CLI re-apply), prune. Progressive rollout NOT TESTED (UI only) |
 | Splunk Enterprise HEC on Rosetta | TESTED (HEC and via managed gateway; syslog/HTTP sources only) | Vendor-unsupported emulation |
 | Dynatrace destination (`dynatrace_otlp`) | TESTED | logs, metrics, spans verified by DQL (Traces added in pass 2) |
 | S3 write (agent `awss3` exporter to SeaweedFS) | TESTED | 3 objects, valid OTLP JSON |
@@ -189,7 +191,7 @@ TESTED = run on this lab with evidence in `docs/demos/*.md`. AUTHORED, NOT TESTE
 
 ## Resource notes
 
-- Colima profile `bdl-lab`: 24 GiB RAM, 8 CPU (32 GiB if you run Splunk with a fleet of 20). Limits: Elasticsearch 3 GB, Kibana 1 GB, Splunk 4 GB (emulated), SeaweedFS 0.5 GB, gateway 1 GB, each fleet collector 256 MB, generators 64 MB each. Worst case about 13.4 GB.
+- Colima profile `bdl-lab`: 24 GiB RAM, 8 CPU (32 GiB if you run Splunk with a fleet of 20). Limits: Elasticsearch 3 GB, Kibana 1 GB, Splunk 4 GB (emulated), SeaweedFS 0.5 GB, Gateway 2 x 512 MB collectors + 64 MB load balancer, each fleet collector 256 MB, generators 64 MB each. Worst case about 13.4 GB.
 - The older Colima profile `dynatrace-lab` (k3d) can run at the same time but both VMs compete for host RAM. With both running, memory pressure and swap are real, see `docs/troubleshooting/README.md`. Stop `dynatrace-lab` only if you own it and agree.
 - Image pulls are large (Splunk 7.8 GB on disk, Elastic about 1.5 GB each). Pre-pull before a customer session.
 
@@ -201,6 +203,7 @@ TESTED = run on this lab with evidence in `docs/demos/*.md`. AUTHORED, NOT TESTE
 - Rollback is a UI feature: History, "Roll forward to this version" creates a new version with the old content.
 - Progressive rollouts (stages by label) are Enterprise and UI only. Standard rollouts work from the CLI.
 - Metrics do not reach Elasticsearch (the legacy `elasticsearch` type carries logs and traces). Metrics go to S3 and Dynatrace.
+- Gateway and Edge Fleets: the Collector Role (Edge or Gateway) of a Configuration has no field in the YAML schema (the server rejects unknown `spec` keys), so `bdl-gateway` cannot be marked as a Gateway-role config from the CLI. The server accepts it as the Gateway's configuration and both collectors run it; check the role badge on the Gateway page in the UI and set it there if you want it shown. The load balancer is a lab nginx, not a Bindplane component. An existing collector keeps the labels it first registered with (OPAMP_LABELS only bootstraps a new identity): after upgrading an old lab run `make fleet-migrate`.
 - Collectors need real network access to Bindplane Cloud for OpAMP. No OpAMP key means no managed gateway or fleet; only the standalone tests run.
 
 ## Shared Bindplane project: the `bdl-` rule

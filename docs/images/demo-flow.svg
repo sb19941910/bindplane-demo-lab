@@ -9,7 +9,7 @@
     <circle cx="66" cy="110" r="14" fill="#10B981"/><text x="66" y="115" font-size="14" font-weight="700" fill="#FFFFFF" text-anchor="middle">1</text>
     <text x="90" y="115" font-size="14" font-weight="700" fill="#0F172A">Fleet</text>
     <text x="58" y="146" font-weight="700" fill="#047857">Problem</text><text x="58" y="162">Hundreds of collectors,</text><text x="58" y="178">no central control.</text>
-    <text x="58" y="206" font-weight="700" fill="#047857">Show</text><text x="58" y="222">make demo-fleet</text><text x="58" y="238">UI: Collectors, labels,</text><text x="58" y="254">rollout, stop one, recover</text>
+    <text x="58" y="206" font-weight="700" fill="#047857">Show</text><text x="58" y="222">make demo-fleet</text><text x="58" y="238">UI: Edge Fleets, Gateways,</text><text x="58" y="254">rollout, move one, stop one</text>
     <text x="58" y="282" font-weight="700" fill="#047857">Value</text><text x="58" y="298">One place to change and</text><text x="58" y="314">verify every collector.</text>
     <text x="58" y="352" font-size="11">~5 min</text>
     <rect x="256" y="84" width="204" height="300" rx="12" fill="#EEF2FF" stroke="#6366F1" stroke-width="1.5"/>

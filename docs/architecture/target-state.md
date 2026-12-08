@@ -7,10 +7,10 @@ This file is the contract. Agents must not deviate without asking the lead; chan
 ```
 Management plane (SaaS, not local)         Data plane (local, Colima profile bdl-lab)
 -----------------------------------        ------------------------------------------------
-Bindplane Cloud (app.bindplane.com)  <---  OpAMP (outbound) ---  collectors (bdl-fleet-*, bdl-gateway)
+Bindplane Cloud (app.bindplane.com)  <---  OpAMP (outbound) ---  collectors (Edge Fleets bdl-fleet-*, Gateway bdl-gateway)
   configs, destinations, rollouts                                       ^
 Dynatrace tenant (optional dest + DT side) <--- OTLP -------------------|
-                                                 generators --> gateway --> {Elastic, Splunk*, S3(SeaweedFS), Dynatrace*}
+                                                 generators, edge fleets --> gateway LB --> gateway-1/2 --> {Elastic, Splunk*, S3(SeaweedFS), Dynatrace*}
                                                  S3 --> rehydration source --> gateway --> destinations
 ```
 `*` optional profile. Rule: the management plane is only reached through `bindplane` CLI/OpAMP; the data plane is only managed by compose. No data-plane container may hold Bindplane API keys (only the OpAMP secret key on collectors).
@@ -26,8 +26,8 @@ Dynatrace tenant (optional dest + DT side) <--- OTLP -------------------|
 | Network | `bdl-net` (single bridge, created by core module, others `external: true`) |
 | Volumes | `bdl_<service>-data` |
 | Bindplane resource prefix | `bdl-` (configs `bdl-gateway`, `bdl-fleet-<group>`; destinations `bdl-dest-<type>`), label `lab=bindplane-demo-lab`, `scenario=<name>` |
-| Collector labels via `OPAMP_LABELS` | `configuration=<config>,lab=bindplane-demo-lab,scenario=${SCENARIO},group=<group>` |
-| Service DNS names | `elasticsearch`, `kibana`, `splunk`, `s3` (SeaweedFS), `gateway`, `gen-<source>`, `fleet-<n>` |
+| Collector labels via `OPAMP_LABELS` | Edge fleet members `fleet=bdl-fleet-<group>,lab=bindplane-demo-lab,scenario=${SCENARIO},group=<group>`; gateway members `gateway=bdl-gateway,lab=...,group=gateway`; other collectors (rehydrator) `configuration=<config>,...`. Updated 2026-12-08 (Edge Fleets and Gateway are real Bindplane resources, assigned by the Fleet/Gateway, not by a config selector) |
+| Service DNS names | `elasticsearch`, `kibana`, `splunk`, `s3` (SeaweedFS), `gateway` (nginx L4 load balancer of the Bindplane Gateway `bdl-gateway`), `gateway-1`, `gateway-2` (Gateway collectors), `gen-<source>`, `fleet-<n>` |
 
 ### 2.2 Compose modules (infrastructure/compose/)
 `core.yml` (network, volumes), `collectors.yml` (gateway + fleet), `generators.yml`, `elastic.yml`, `splunk.yml` (profile `splunk`), `storage.yml` (profile `storage`), `dynatrace.yml` (profile `dt`, e.g. stats/poller). Invoked as `docker compose --env-file .env -f core.yml -f ... --profile ...` through Make only.
@@ -40,10 +40,10 @@ Dynatrace tenant (optional dest + DT side) <--- OTLP -------------------|
 | Splunk Web / HEC / mgmt | 8000 / 8088 / 8089 | splunk:8000/8088/8089 |
 | S3 API (SeaweedFS) | 8333 | s3:8333 |
 | S3 console/master UI | 9333 | s3:9333 |
-| Gateway OTLP gRPC/HTTP | 4317 / 4318 | gateway:4317/4318 |
+| Gateway OTLP gRPC/HTTP (load balancer) | 4317 / 4318 | gateway:4317/4318 -> gateway-1/2 |
 | Gateway syslog UDP/TCP | 5514 / 5515 | gateway:5514/5515 |
 | Gateway HTTP source | 8081 | gateway:8081 |
-Fleet collectors expose no host ports.
+Fleet collectors and gateway collectors expose no host ports; the load balancer `gateway` owns the gateway ports.
 
 ### 2.4 Environment variables (`.env` is local only; `.env.example` is committed, placeholders only)
 ```
@@ -120,7 +120,7 @@ Unowned (propose in writing to lead): `.env.example`, `.gitignore`. Recommendati
 | Kibana | 1 GB | |
 | Splunk (amd64 emulated, optional) | 4 GB | profile `splunk`, never with full fleet |
 | SeaweedFS (all-in-one) | 0.5 GB | |
-| Gateway collector | 1 GB | |
+| Gateway: 2 collectors x 512 MB + nginx LB 64 MB | 1.1 GB | measured about 115 MiB per collector |
 | Fleet collectors x10 | 10 x 0.25 = 2.5 GB | |
 | Generators x10 | 10 x 64 MB = 0.7 GB | |
 | Stats/poller/setup | 0.2 GB | |
@@ -136,3 +136,9 @@ Image pulls: collector 816 MB, Elastic ~1.5 GB each, Splunk ~2 GB+: pre-pull; re
 - Splunk: amd64-only; mark as unsupported-by-vendor emulation, optional.
 - All Bindplane resources live in a shared project: prefix and label discipline is mandatory.
 - Decided by user (2026-12-07): publish to private GitHub repo `sb19941910/bindplane-demo-lab` (remote `origin`, branch `main`, CI = GitHub Actions); new Colima profile `bdl-lab` approved (24 GiB, dynatrace-lab untouched); Bindplane CLI profile `default` reused (prefix `bdl-` mandatory); project has Enterprise (progressive rollouts usable, verify in CLI). `.env.example` and `.gitignore` are owned by infrastructure-engineer.
+
+## 6. Gateway and Edge Fleets (2026-12-08, fleet-management-engineer)
+- Bindplane resources: 5 `Fleet` (`bdl-fleet-<group>`, selector `fleet=<name>`, configuration of the same name), 1 `Gateway` (`bdl-gateway`, configuration `bdl-gateway`, loadBalancerHostname `gateway`). Precedence Gateway > Fleet > `configuration` label. Configs no longer carry a selector.
+- Topology: generators / edge fleets -> `gateway` (nginx L4) -> gateway-1, gateway-2 -> destinations. Edge fleets use destination `bdl-dest-fleet-otlp` of type `bindplane_gateway`; the gateway config receives with source type `bindplane_gateway` (id `bdl-src-otlp`).
+- Make: `gateway-status`, `gateway-stop/-start`, `fleet-move`, `fleet-unfleet`, `fleet-migrate`, `fleet-unapply` added; existing names kept. Gateway YAML is applied by `make pipeline-apply`, Fleet YAML by `make fleet-apply`.
+- Not settable in YAML: the Edge/Gateway role of a Configuration (see docs/demos/fleet-management.md section 6).

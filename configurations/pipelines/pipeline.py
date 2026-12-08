@@ -3,7 +3,7 @@
 
   pipeline.py build   [--destinations elasticsearch,s3] [--overlay FILE] [--out FILE]
   pipeline.py check   (build + safety validation, no network)
-  pipeline.py apply   [--rollout] [--dry-run]       bindplane apply of bdl-gateway only, optional rollout
+  pipeline.py apply   [--rollout] [--dry-run]       bindplane apply of Configuration bdl-gateway + Gateway resource bdl-gateway, optional rollout
   pipeline.py live    reduce-on|reduce-off|drop-debug-on|drop-debug-off|sample=<0..1>|undo   (rebuild + apply + rollout)
   pipeline.py status  (bindplane get configuration / rollout status for bdl-gateway)
 
@@ -23,6 +23,7 @@ sys.path.insert(0, HERE)
 from bdlpipe.core import CONFIG_NAME, DEFAULTS, build_config, load_overlay, validate  # noqa: E402
 
 BUILD = os.path.join(ROOT, ".build", "pipelines")
+GATEWAY_YAML = os.path.join(ROOT, "configurations", "fleet", "gateway", "bdl-gateway.gateway.yaml")
 STATE = os.path.join(BUILD, "live.state.json")
 PROFILE = os.environ.get("BINDPLANE_PROFILE", "default")
 
@@ -107,6 +108,10 @@ def do_apply(args, rollout):
             sys.exit(f"FAIL: destination {d} not found in Bindplane. Apply it first (destination/storage tooling).")
     r = bp("apply", "-f", out)
     print(r.stdout.strip())
+    # The Bindplane Gateway resource (owned by fleet-management) assigns this config to the gateway collectors.
+    # Idempotent; its name is fixed to bdl-gateway so nothing outside the lab can be touched.
+    if os.path.exists(GATEWAY_YAML):
+        print(bp("apply", "-f", GATEWAY_YAML).stdout.strip())
     if rollout:
         r = bp("rollout", "start", CONFIG_NAME)
         print(r.stdout.strip())
@@ -158,6 +163,7 @@ def main():
     elif a.cmd == "live":
         do_live(a)
     elif a.cmd == "status":
+        print(bp("get", "gateway", "bdl-gateway", check=False).stdout.strip())
         print(bp("get", "configuration", CONFIG_NAME).stdout.strip())
         print(bp("rollout", "status", CONFIG_NAME, check=False).stdout.strip())
 

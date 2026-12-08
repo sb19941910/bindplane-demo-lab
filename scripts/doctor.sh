@@ -46,5 +46,9 @@ if docker info >/dev/null 2>&1 && [ -f infrastructure/compose/core.yml ]; then
   cerr=$(scripts/compose.sh config -q 2>&1 >/dev/null); if [ -z "$cerr" ] || scripts/compose.sh config -q >/dev/null 2>&1; then ok "compose config valid"; else
     fail "compose config invalid: $(echo "$cerr" | grep -v '^time=' | head -1 | cut -c1-200) (placeholder or incomplete .env? run: make env)"; rc=1; fi
 fi
+echo "== gateway + edge fleets (model files)"
+[ -f infrastructure/collectors/gateway-lb/nginx.conf ] && ok "gateway load balancer config present" || { fail "gateway-lb/nginx.conf missing"; rc=1; }
+gs=$(scripts/compose.sh config --services 2>/dev/null | grep -cE '^(gateway|gateway-1|gateway-2)$'); [ "$gs" = 3 ] && ok "gateway = load balancer + 2 collectors (compose)" || { fail "gateway services found: $gs of 3"; rc=1; }
+[ -f configurations/fleet/gateway/bdl-gateway.gateway.yaml ] && [ "$(ls configurations/fleet/fleets/*.fleet.yaml 2>/dev/null | wc -l | tr -d " ")" = 5 ] && ok "Gateway resource + 5 Edge Fleet resources present (make pipeline-apply, make fleet-apply)" || { fail "Gateway/Fleet YAML missing"; rc=1; }
 echo; [ $rc -eq 0 ] && ok "doctor: all required checks passed" || fail "doctor: failures above"
 exit $rc

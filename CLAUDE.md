@@ -15,9 +15,9 @@ A local Bindplane demo lab (Colima profile `bdl-lab`, compose project `bdl`, net
 7. One session at a time. The lab has shared state that the compose lock does not protect: `SCENARIO` in `.env`, the Bindplane config `bdl-gateway` (a new version replaces the old one), the fleet and the running generators. Before you change anything run `make scenario-status` and `make ps`. If containers or `SCENARIO` are not what you left, someone else is working: stop and ask. Never run `scenario-down` or `scenario-use` over a scenario you did not start. A second clone does not help, it uses the same Colima profile, project `bdl` and Bindplane resources.
 
 ## Conventions
-- Names: Bindplane `bdl-gateway`, `bdl-fleet-<group>`, `bdl-dest-<type>`, `bdl-rehydrate`. Compose volumes `bdl_<service>-data`. No `container_name:`. Services reached by DNS: `elasticsearch`, `kibana`, `splunk`, `s3`, `gateway`.
+- Names: Bindplane `bdl-gateway`, `bdl-fleet-<group>`, `bdl-dest-<type>`, `bdl-rehydrate`. Compose volumes `bdl_<service>-data`. No `container_name:`. Services reached by DNS: `elasticsearch`, `kibana`, `splunk`, `s3`, `gateway` (load balancer; collectors `gateway-1`/`gateway-2`).
 - Variables UPPER_SNAKE, every one listed in `.env.example`. Scenario name in `SCENARIO`, customer in `CUSTOMER`. Base content never contains customer names.
-- Collector labels via `OPAMP_LABELS`: `configuration=<cfg>,lab=bindplane-demo-lab,scenario=${SCENARIO},group=<group>`.
+- Collector labels via `OPAMP_LABELS`: edge fleet members `fleet=bdl-fleet-<group>,lab=bindplane-demo-lab,scenario=${SCENARIO},group=<group>`; gateway members `gateway=bdl-gateway,...`; other collectors `configuration=<cfg>,...`. Bindplane Fleet/Gateway resources assign the config (`configurations/fleet/fleets/`, `configurations/fleet/gateway/`).
 - Customer-specific work lives in `scenarios/<name>/` overlays, never in base files.
 - Ports bind to 127.0.0.1 only.
 

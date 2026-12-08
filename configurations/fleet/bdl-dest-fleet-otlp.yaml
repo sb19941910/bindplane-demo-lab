@@ -1,15 +1,16 @@
-# Destination for all fleet configs: OTLP/gRPC to the bdl-gateway collector (service `gateway`, owned by pipeline-engineer).
-# Fleet telemetry is therefore visible in the same destinations as the gateway. If the gateway is not running the
-# fleet collectors keep running (bounded in-memory queue, retries are logged).
+# Destination of all Edge Fleet configs: the Bindplane Gateway `bdl-gateway`, reached through its load balancer
+# (DNS name `gateway`, OTLP gRPC 4317). Type bindplane_gateway = OTLP exporter preconfigured for a Gateway; the
+# receiving side is the bindplane_gateway source in config bdl-gateway. The name stays bdl-dest-fleet-otlp so the five
+# fleet configs and rollback files do not change. If the gateway is down the edge collectors keep running
+# (bounded in-memory queue, retries are logged). Edge never holds destination credentials: only the Gateway does.
 apiVersion: bindplane.observiq.com/v1
 kind: Destination
 metadata:
   name: bdl-dest-fleet-otlp
   labels: {lab: bindplane-demo-lab, scenario: base}
 spec:
-  type: otlp_grpc
+  type: bindplane_gateway
   parameters:
-    - {name: telemetry_types, value: [Logs, Metrics]}
     - {name: hostname, value: gateway}
     - {name: protocol, value: grpc}
     - {name: grpc_port, value: 4317}

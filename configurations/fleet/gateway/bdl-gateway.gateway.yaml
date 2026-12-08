@@ -1,0 +1,14 @@
+# Bindplane Gateway resource: a named group of Gateway collectors behind one load balancer.
+# Members: gateway-1, gateway-2 (compose, label gateway=bdl-gateway). Load balancer: service `gateway` (nginx L4,
+# infrastructure/collectors/gateway-lb/nginx.conf). Edge fleets send to it with destination type bindplane_gateway.
+# The configuration bdl-gateway (configurations/pipelines) is assigned here, not by a label selector.
+apiVersion: bindplane.observiq.com/v1
+kind: Gateway
+metadata:
+  name: bdl-gateway
+  displayName: BDL Gateway
+  description: "Bindplane Demo Lab gateway cluster: 2 collectors behind an nginx load balancer"
+  labels: {lab: bindplane-demo-lab, platform: linux, agent-type: observiq-otel-collector}
+spec:
+  configuration: bdl-gateway
+  loadBalancerHostname: gateway
